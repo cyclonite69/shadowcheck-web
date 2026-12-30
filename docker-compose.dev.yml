@@ -23,8 +23,11 @@ services:
       DB_NAME: ${DB_NAME:-shadowcheck_db}
       DB_PASSWORD: ${DB_PASSWORD:-}
       DB_ADMIN_PASSWORD: ${DB_ADMIN_PASSWORD:-}
-      # DB_PASSWORD and DB_ADMIN_PASSWORD still come from AWS Secrets Manager
-      # or explicit shell environment overrides.
+      # Default local/non-AWS boots skip Secrets Manager. `sclocal api` and
+      # `scapi` set SHADOWCHECK_SECRETS_MODE=aws to keep the SM path.
+      SHADOWCHECK_SECRETS_MODE: ${SHADOWCHECK_SECRETS_MODE:-local}
+      # DB_PASSWORD and DB_ADMIN_PASSWORD come from the local environment in
+      # local mode, or from AWS Secrets Manager when the mode is aws.
     volumes:
       - .:/app:cached
       - /app/node_modules

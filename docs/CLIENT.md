@@ -10,7 +10,7 @@ The client is a React application built with Vite, TypeScript, and Tailwind CSS.
 
 ## Tech Stack
 
-- **Framework**: React 18+
+- **Framework**: React 19
 - **Build Tool**: Vite
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS
@@ -62,20 +62,19 @@ client/
 
 ### Network Exploration Components
 
-| Component                                                                                  | Path                                                   | Description                 |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------ | --------------------------- |
-| [`NetworkExplorerSection`](../client/src/components/geospatial/NetworkExplorerSection.tsx) | `src/components/geospatial/NetworkExplorerSection.tsx` | Network exploration section |
-| [`NetworkExplorerCard`](../client/src/components/geospatial/NetworkExplorerCard.tsx)       | `src/components/geospatial/NetworkExplorerCard.tsx`    | Network detail card         |
-| [`WiglePage`](../client/src/components/WiglePage.tsx)                                      | `src/components/WiglePage.tsx`                         | Wigle.net data page         |
+| Component                                                                                         | Path                                                          | Description                 |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------- |
+| [`NetworkExplorerSection`](../client/src/components/geospatial/panels/NetworkExplorerSection.tsx) | `src/components/geospatial/panels/NetworkExplorerSection.tsx` | Network exploration section |
+| [`NetworkExplorerCard`](../client/src/components/geospatial/panels/NetworkExplorerCard.tsx)       | `src/components/geospatial/panels/NetworkExplorerCard.tsx`    | Network detail card         |
+| [`WiglePage`](../client/src/components/WiglePage.tsx)                                             | `src/components/WiglePage.tsx`                                | Wigle.net data page         |
 
 ### Analytics Components
 
-| Component                                                                                | Path                                                       | Description               |
-| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------- |
-| [`AnalyticsPage`](../client/src/components/AnalyticsPage.tsx)                            | `src/components/AnalyticsPage.tsx`                         | Analytics dashboard       |
-| [`AnalyticsCharts`](../client/src/components/analytics/components/AnalyticsCharts.tsx)   | `src/components/analytics/components/AnalyticsCharts.tsx`  | Chart components          |
-| [`AnalyticsFilters`](../client/src/components/analytics/components/AnalyticsFilters.tsx) | `src/components/analytics/components/AnalyticsFilters.tsx` | Analytics filter controls |
-| [`AnalyticsLayout`](../client/src/components/analytics/components/AnalyticsLayout.tsx)   | `src/components/analytics/components/AnalyticsLayout.tsx`  | Analytics page layout     |
+| Component                                                                              | Path                                                      | Description           |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------- |
+| [`AnalyticsPage`](../client/src/components/AnalyticsPage.tsx)                          | `src/components/AnalyticsPage.tsx`                        | Analytics dashboard   |
+| [`AnalyticsCharts`](../client/src/components/analytics/components/AnalyticsCharts.tsx) | `src/components/analytics/components/AnalyticsCharts.tsx` | Chart components      |
+| [`AnalyticsLayout`](../client/src/components/analytics/components/AnalyticsLayout.tsx) | `src/components/analytics/components/AnalyticsLayout.tsx` | Analytics page layout |
 
 ### Filter Components
 
@@ -83,8 +82,6 @@ client/
 | --------------------------------------------------------------------------- | ----------------------------------------- | ---------------------- |
 | [`FilterPanel`](../client/src/components/FilterPanel.tsx)                   | `src/components/FilterPanel.tsx`          | Main filter panel      |
 | [`FilterPanelContainer`](../client/src/components/FilterPanelContainer.tsx) | `src/components/FilterPanelContainer.tsx` | Filter panel container |
-| [`FilterButton`](../client/src/components/FilterButton.tsx)                 | `src/components/FilterButton.tsx`         | Filter toggle button   |
-| [`ActiveFiltersSummary`](../client/src/components/ActiveFiltersSummary.tsx) | `src/components/ActiveFiltersSummary.tsx` | Active filters display |
 
 ### Admin Components
 
@@ -115,35 +112,35 @@ client/
 
 ### Geospatial Sub-Components
 
-| Component                                                                                  | Path                                                   | Description               |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------ | ------------------------- |
-| [`ColumnSelector`](../client/src/components/geospatial/ColumnSelector.tsx)                 | `src/components/geospatial/ColumnSelector.tsx`         | Table column selector     |
-| [`FiltersSidebar`](../client/src/components/geospatial/FiltersSidebar.tsx)                 | `src/components/geospatial/FiltersSidebar.tsx`         | Filters sidebar           |
-| [`GeospatialContent`](../client/src/components/geospatial/GeospatialContent.tsx)           | `src/components/geospatial/GeospatialContent.tsx`      | Main geospatial content   |
-| [`GeospatialFiltersPanel`](../client/src/components/geospatial/GeospatialFiltersPanel.tsx) | `src/components/geospatial/GeospatialFiltersPanel.tsx` | Geospatial filters panel  |
-| [`GeospatialLayout`](../client/src/components/geospatial/GeospatialLayout.tsx)             | `src/components/geospatial/GeospatialLayout.tsx`       | Geospatial page layout    |
-| [`GeospatialOverlays`](../client/src/components/geospatial/GeospatialOverlays.tsx)         | `src/components/geospatial/GeospatialOverlays.tsx`     | Map overlays              |
-| [`GeospatialShell`](../client/src/components/geospatial/GeospatialShell.tsx)               | `src/components/geospatial/GeospatialShell.tsx`        | Geospatial shell wrapper  |
-| [`MapHeader`](../client/src/components/geospatial/MapHeader.tsx)                           | `src/components/geospatial/MapHeader.tsx`              | Map header                |
-| [`useMapLayersToggle`](../client/src/components/geospatial/useMapLayersToggle.ts)          | `src/components/geospatial/useMapLayersToggle.ts`      | Map layer toggle state    |
-| [`MapPanel`](../client/src/components/geospatial/MapPanel.tsx)                             | `src/components/geospatial/MapPanel.tsx`               | Map panel                 |
-| [`MapSection`](../client/src/components/geospatial/MapSection.tsx)                         | `src/components/geospatial/MapSection.tsx`             | Map section               |
-| [`MapStatusBar`](../client/src/components/geospatial/MapStatusBar.tsx)                     | `src/components/geospatial/MapStatusBar.tsx`           | Map status bar            |
-| [`MapToolbar`](../client/src/components/geospatial/MapToolbar.tsx)                         | `src/components/geospatial/MapToolbar.tsx`             | Map toolbar               |
-| [`MapToolbarActions`](../client/src/components/geospatial/MapToolbarActions.tsx)           | `src/components/geospatial/MapToolbarActions.tsx`      | Toolbar actions           |
-| [`MapViewport`](../client/src/components/geospatial/MapViewport.tsx)                       | `src/components/geospatial/MapViewport.tsx`            | Map viewport              |
-| [`NetworkExplorerCard`](../client/src/components/geospatial/NetworkExplorerCard.tsx)       | `src/components/geospatial/NetworkExplorerCard.tsx`    | Network card              |
-| [`NetworkExplorerHeader`](../client/src/components/geospatial/NetworkExplorerHeader.tsx)   | `src/components/geospatial/NetworkExplorerHeader.tsx`  | Network explorer header   |
-| [`NetworkExplorerSection`](../client/src/components/geospatial/NetworkExplorerSection.tsx) | `src/components/geospatial/NetworkExplorerSection.tsx` | Network explorer section  |
-| [`NetworkNoteModal`](../client/src/components/geospatial/NetworkNoteModal.tsx)             | `src/components/geospatial/NetworkNoteModal.tsx`       | Network note modal        |
-| [`NetworkTableBodyGrid`](../client/src/components/geospatial/NetworkTableBodyGrid.tsx)     | `src/components/geospatial/NetworkTableBodyGrid.tsx`   | Network table body grid   |
-| [`NetworkTableHeaderGrid`](../client/src/components/geospatial/NetworkTableHeaderGrid.tsx) | `src/components/geospatial/NetworkTableHeaderGrid.tsx` | Network table header grid |
-| [`GeospatialTableContent`](../client/src/components/geospatial/GeospatialTableContent.tsx) | `src/components/geospatial/GeospatialTableContent.tsx` | Table content wrapper     |
-| [`NetworkTableRow`](../client/src/components/geospatial/NetworkTableRow.tsx)               | `src/components/geospatial/NetworkTableRow.tsx`        | Network table row         |
-| [`NetworkTagMenu`](../client/src/components/geospatial/NetworkTagMenu.tsx)                 | `src/components/geospatial/NetworkTagMenu.tsx`         | Network tag menu          |
-| [`ResizeHandle`](../client/src/components/geospatial/ResizeHandle.tsx)                     | `src/components/geospatial/ResizeHandle.tsx`           | Panel resize handle       |
-| [`WigleLookupDialog`](../client/src/components/geospatial/WigleLookupDialog.tsx)           | `src/components/geospatial/WigleLookupDialog.tsx`      | Wigle lookup dialog       |
-| [`WigleObservationsPanel`](../client/src/components/geospatial/WigleObservationsPanel.tsx) | `src/components/geospatial/WigleObservationsPanel.tsx` | Wigle observations panel  |
+| Component                                                                                         | Path                                                          | Description               |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------- |
+| [`ColumnSelector`](../client/src/components/geospatial/table/ColumnSelector.tsx)                  | `src/components/geospatial/table/ColumnSelector.tsx`          | Table column selector     |
+| [`FiltersSidebar`](../client/src/components/geospatial/panels/FiltersSidebar.tsx)                 | `src/components/geospatial/panels/FiltersSidebar.tsx`         | Filters sidebar           |
+| [`GeospatialContent`](../client/src/components/geospatial/GeospatialContent.tsx)                  | `src/components/geospatial/GeospatialContent.tsx`             | Main geospatial content   |
+| [`GeospatialFiltersPanel`](../client/src/components/geospatial/panels/GeospatialFiltersPanel.tsx) | `src/components/geospatial/panels/GeospatialFiltersPanel.tsx` | Geospatial filters panel  |
+| [`GeospatialLayout`](../client/src/components/geospatial/GeospatialLayout.tsx)                    | `src/components/geospatial/GeospatialLayout.tsx`              | Geospatial page layout    |
+| [`GeospatialOverlays`](../client/src/components/geospatial/overlays/GeospatialOverlays.tsx)       | `src/components/geospatial/overlays/GeospatialOverlays.tsx`   | Map overlays              |
+| [`GeospatialShell`](../client/src/components/geospatial/GeospatialShell.tsx)                      | `src/components/geospatial/GeospatialShell.tsx`               | Geospatial shell wrapper  |
+| [`MapHeader`](../client/src/components/geospatial/MapHeader.tsx)                                  | `src/components/geospatial/MapHeader.tsx`                     | Map header                |
+| [`useMapLayersToggle`](../client/src/components/geospatial/hooks/useMapLayersToggle.ts)           | `src/components/geospatial/hooks/useMapLayersToggle.ts`       | Map layer toggle state    |
+| [`MapPanel`](../client/src/components/geospatial/MapPanel.tsx)                                    | `src/components/geospatial/MapPanel.tsx`                      | Map panel                 |
+| [`MapSection`](../client/src/components/geospatial/MapSection.tsx)                                | `src/components/geospatial/MapSection.tsx`                    | Map section               |
+| [`MapStatusBar`](../client/src/components/geospatial/MapStatusBar.tsx)                            | `src/components/geospatial/MapStatusBar.tsx`                  | Map status bar            |
+| [`MapToolbar`](../client/src/components/geospatial/toolbar/MapToolbar.tsx)                        | `src/components/geospatial/toolbar/MapToolbar.tsx`            | Map toolbar               |
+| [`MapToolbarActions`](../client/src/components/geospatial/toolbar/MapToolbarActions.tsx)          | `src/components/geospatial/toolbar/MapToolbarActions.tsx`     | Toolbar actions           |
+| [`MapViewport`](../client/src/components/geospatial/MapViewport.tsx)                              | `src/components/geospatial/MapViewport.tsx`                   | Map viewport              |
+| [`NetworkExplorerCard`](../client/src/components/geospatial/panels/NetworkExplorerCard.tsx)       | `src/components/geospatial/panels/NetworkExplorerCard.tsx`    | Network card              |
+| [`NetworkExplorerHeader`](../client/src/components/geospatial/panels/NetworkExplorerHeader.tsx)   | `src/components/geospatial/panels/NetworkExplorerHeader.tsx`  | Network explorer header   |
+| [`NetworkExplorerSection`](../client/src/components/geospatial/panels/NetworkExplorerSection.tsx) | `src/components/geospatial/panels/NetworkExplorerSection.tsx` | Network explorer section  |
+| [`NetworkNoteModal`](../client/src/components/geospatial/modals/NetworkNoteModal.tsx)             | `src/components/geospatial/modals/NetworkNoteModal.tsx`       | Network note modal        |
+| [`NetworkTableBodyGrid`](../client/src/components/geospatial/table/NetworkTableBodyGrid.tsx)      | `src/components/geospatial/table/NetworkTableBodyGrid.tsx`    | Network table body grid   |
+| [`NetworkTableHeaderGrid`](../client/src/components/geospatial/table/NetworkTableHeaderGrid.tsx)  | `src/components/geospatial/table/NetworkTableHeaderGrid.tsx`  | Network table header grid |
+| [`GeospatialTableContent`](../client/src/components/geospatial/GeospatialTableContent.tsx)        | `src/components/geospatial/GeospatialTableContent.tsx`        | Table content wrapper     |
+| [`NetworkTableRow`](../client/src/components/geospatial/table/NetworkTableRow.tsx)                | `src/components/geospatial/table/NetworkTableRow.tsx`         | Network table row         |
+| [`NetworkTagMenu`](../client/src/components/geospatial/networkTagMenu/NetworkTagMenu.tsx)         | `src/components/geospatial/networkTagMenu/NetworkTagMenu.tsx` | Network tag menu          |
+| [`ResizeHandle`](../client/src/components/geospatial/ResizeHandle.tsx)                            | `src/components/geospatial/ResizeHandle.tsx`                  | Panel resize handle       |
+| [`WigleLookupDialog`](../client/src/components/geospatial/modals/WigleLookupDialog.tsx)           | `src/components/geospatial/modals/WigleLookupDialog.tsx`      | Wigle lookup dialog       |
+| [`WigleObservationsPanel`](../client/src/components/geospatial/panels/WigleObservationsPanel.tsx) | `src/components/geospatial/panels/WigleObservationsPanel.tsx` | Wigle observations panel  |
 
 ### Modal Components
 
@@ -168,7 +165,6 @@ client/
 | [`useNetworkData`](../client/src/hooks/useNetworkData.ts)       | `src/hooks/useNetworkData.ts`    | Network data fetching           |
 | [`useObservations`](../client/src/hooks/useObservations.ts)     | `src/hooks/useObservations.ts`   | Observations data management    |
 | [`useAdaptedFilters`](../client/src/hooks/useAdaptedFilters.ts) | `src/hooks/useAdaptedFilters.ts` | Filter adaptation               |
-| [`useFilteredData`](../client/src/hooks/useFilteredData.ts)     | `src/hooks/useFilteredData.ts`   | Filtered data management        |
 | [`usePageFilters`](../client/src/hooks/usePageFilters.ts)       | `src/hooks/usePageFilters.ts`    | Page-level filter management    |
 
 ### Admin Hooks
@@ -196,30 +192,29 @@ client/
 
 ### Geospatial Hooks
 
-| Hook                                                                                                | Path                                                       | Description                       |
-| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------- |
-| [`useApplyMapLayerDefaults`](../client/src/components/geospatial/useApplyMapLayerDefaults.ts)       | `src/components/geospatial/useApplyMapLayerDefaults.ts`    | Apply default map layers          |
-| [`useBoundingBoxFilter`](../client/src/components/geospatial/useBoundingBoxFilter.ts)               | `src/components/geospatial/useBoundingBoxFilter.ts`        | Bounding box filtering            |
-| [`useColumnVisibility`](../client/src/components/geospatial/useColumnVisibility.ts)                 | `src/components/geospatial/useColumnVisibility.ts`         | Column visibility state           |
-| [`useDebouncedFilterState`](../client/src/components/geospatial/useDebouncedFilterState.ts)         | `src/components/geospatial/useDebouncedFilterState.ts`     | Debounced filter state            |
-| [`useExplorerPanels`](../client/src/components/geospatial/useExplorerPanels.ts)                     | `src/components/geospatial/useExplorerPanels.ts`           | Explorer panel management         |
-| [`useGeospatialMap`](../client/src/components/geospatial/useGeospatialMap.ts)                       | `src/components/geospatial/useGeospatialMap.ts`            | Geospatial map state              |
-| [`useHomeLocation`](../client/src/components/geospatial/useHomeLocation.ts)                         | `src/components/geospatial/useHomeLocation.ts`             | Home location management          |
-| [`useHomeLocationLayer`](../client/src/components/geospatial/useHomeLocationLayer.ts)               | `src/components/geospatial/useHomeLocationLayer.ts`        | Home location layer               |
-| [`useLocationSearch`](../client/src/components/geospatial/useLocationSearch.ts)                     | `src/components/geospatial/useLocationSearch.ts`           | Location search functionality     |
-| [`useMapDimensions`](../client/src/components/geospatial/useMapDimensions.ts)                       | `src/components/geospatial/useMapDimensions.ts`            | Map dimensions state              |
-| [`useMapPreferences`](../client/src/components/geospatial/useMapPreferences.ts)                     | `src/components/geospatial/useMapPreferences.ts`           | Map preferences                   |
-| [`useMapResizeHandle`](../client/src/components/geospatial/useMapResizeHandle.ts)                   | `src/components/geospatial/useMapResizeHandle.ts`          | Map resize handling               |
-| [`useMapStyleControls`](../client/src/components/geospatial/useMapStyleControls.ts)                 | `src/components/geospatial/useMapStyleControls.ts`         | Map style controls                |
-| [`useNetworkContextMenu`](../client/src/components/geospatial/useNetworkContextMenu.ts)             | `src/components/geospatial/useNetworkContextMenu.ts`       | Network context menu              |
-| [`useNetworkInfiniteScroll`](../client/src/components/geospatial/useNetworkInfiniteScroll.ts)       | `src/components/geospatial/useNetworkInfiniteScroll.ts`    | Infinite scroll pagination        |
-| [`useNetworkNotes`](../client/src/components/geospatial/useNetworkNotes.ts)                         | `src/components/geospatial/useNetworkNotes.ts`             | Network notes management          |
-| [`useNetworkSelection`](../client/src/components/geospatial/useNetworkSelection.ts)                 | `src/components/geospatial/useNetworkSelection.ts`         | Network selection state           |
-| [`useNetworkSort`](../client/src/components/geospatial/useNetworkSort.ts)                           | `src/components/geospatial/useNetworkSort.ts`              | Network sorting                   |
-| [`useObservationLayers`](../client/src/components/geospatial/useObservationLayers.ts)               | `src/components/geospatial/useObservationLayers.ts`        | Observation layers                |
-| [`useObservationSummary`](../client/src/components/geospatial/useObservationSummary.ts)             | `src/components/geospatial/useObservationSummary.ts`       | Observation summary               |
-| [`useResetPaginationOnFilters`](../client/src/components/geospatial/useResetPaginationOnFilters.ts) | `src/components/geospatial/useResetPaginationOnFilters.ts` | Reset pagination on filter change |
-| [`useTimeFrequencyModal`](../client/src/components/geospatial/useTimeFrequencyModal.ts)             | `src/components/geospatial/useTimeFrequencyModal.ts`       | Time frequency modal              |
+| Hook                                                                                                      | Path                                                             | Description                       |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------- |
+| [`useApplyMapLayerDefaults`](../client/src/components/geospatial/hooks/useApplyMapLayerDefaults.ts)       | `src/components/geospatial/hooks/useApplyMapLayerDefaults.ts`    | Apply default map layers          |
+| [`useBoundingBoxFilter`](../client/src/components/geospatial/hooks/useBoundingBoxFilter.ts)               | `src/components/geospatial/hooks/useBoundingBoxFilter.ts`        | Bounding box filtering            |
+| [`useColumnVisibility`](../client/src/components/geospatial/hooks/useColumnVisibility.ts)                 | `src/components/geospatial/hooks/useColumnVisibility.ts`         | Column visibility state           |
+| [`useDebouncedFilterState`](../client/src/components/geospatial/hooks/useDebouncedFilterState.ts)         | `src/components/geospatial/hooks/useDebouncedFilterState.ts`     | Debounced filter state            |
+| [`useExplorerPanels`](../client/src/components/geospatial/hooks/useExplorerPanels.ts)                     | `src/components/geospatial/hooks/useExplorerPanels.ts`           | Explorer panel management         |
+| [`useGeospatialMap`](../client/src/components/geospatial/hooks/useGeospatialMap.ts)                       | `src/components/geospatial/hooks/useGeospatialMap.ts`            | Geospatial map state              |
+| [`useHomeLocation`](../client/src/components/geospatial/hooks/useHomeLocation.ts)                         | `src/components/geospatial/hooks/useHomeLocation.ts`             | Home location management          |
+| [`useHomeLocationLayer`](../client/src/components/geospatial/hooks/useHomeLocationLayer.ts)               | `src/components/geospatial/hooks/useHomeLocationLayer.ts`        | Home location layer               |
+| [`useLocationSearch`](../client/src/components/geospatial/hooks/useLocationSearch.ts)                     | `src/components/geospatial/hooks/useLocationSearch.ts`           | Location search functionality     |
+| [`useMapDimensions`](../client/src/components/geospatial/hooks/useMapDimensions.ts)                       | `src/components/geospatial/hooks/useMapDimensions.ts`            | Map dimensions state              |
+| [`useMapPreferences`](../client/src/components/geospatial/hooks/useMapPreferences.ts)                     | `src/components/geospatial/hooks/useMapPreferences.ts`           | Map preferences                   |
+| [`useMapResizeHandle`](../client/src/components/geospatial/hooks/useMapResizeHandle.ts)                   | `src/components/geospatial/hooks/useMapResizeHandle.ts`          | Map resize handling               |
+| [`useMapStyleControls`](../client/src/components/geospatial/hooks/useMapStyleControls.ts)                 | `src/components/geospatial/hooks/useMapStyleControls.ts`         | Map style controls                |
+| [`useNetworkContextMenu`](../client/src/components/geospatial/hooks/useNetworkContextMenu.ts)             | `src/components/geospatial/hooks/useNetworkContextMenu.ts`       | Network context menu              |
+| [`useNetworkNotes`](../client/src/components/geospatial/hooks/useNetworkNotes.ts)                         | `src/components/geospatial/hooks/useNetworkNotes.ts`             | Network notes management          |
+| [`useNetworkSelection`](../client/src/components/geospatial/hooks/useNetworkSelection.ts)                 | `src/components/geospatial/hooks/useNetworkSelection.ts`         | Network selection state           |
+| [`useNetworkSort`](../client/src/components/geospatial/hooks/useNetworkSort.ts)                           | `src/components/geospatial/hooks/useNetworkSort.ts`              | Network sorting                   |
+| [`useObservationLayers`](../client/src/components/geospatial/hooks/useObservationLayers.ts)               | `src/components/geospatial/hooks/useObservationLayers.ts`        | Observation layers                |
+| [`useObservationSummary`](../client/src/components/geospatial/hooks/useObservationSummary.ts)             | `src/components/geospatial/hooks/useObservationSummary.ts`       | Observation summary               |
+| [`useResetPaginationOnFilters`](../client/src/components/geospatial/hooks/useResetPaginationOnFilters.ts) | `src/components/geospatial/hooks/useResetPaginationOnFilters.ts` | Reset pagination on filter change |
+| [`useTimeFrequencyModal`](../client/src/components/geospatial/hooks/useTimeFrequencyModal.ts)             | `src/components/geospatial/hooks/useTimeFrequencyModal.ts`       | Time frequency modal              |
 
 ## Stores
 
@@ -257,12 +252,12 @@ client/
 
 ### Mapping & UI Utilities
 
-| File                                                                         | Path                                  | Description              |
-| ---------------------------------------------------------------------------- | ------------------------------------- | ------------------------ |
-| [`filterCapabilities.ts`](../client/src/utils/filterCapabilities.ts)         | `src/utils/filterCapabilities.ts`     | Filter capabilities      |
-| [`mapboxLoader.ts`](../client/src/utils/mapboxLoader.ts)                     | `src/utils/mapboxLoader.ts`           | Mapbox GL JS loader      |
-| [`mapHelpers.ts`](../client/src/utils/mapHelpers.ts)                         | `src/utils/mapHelpers.ts`             | Map helper functions     |
-| [`mapOrientationControls.ts`](../client/src/utils/mapOrientationControls.ts) | `src/utils/mapOrientationControls.ts` | Map orientation controls |
+| File                                                                                           | Path                                                      | Description               |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------- |
+| [`filterCapabilities.ts`](../client/src/utils/filterCapabilities.ts)                           | `src/utils/filterCapabilities.ts`                         | Filter capabilities       |
+| [`useMapInitialization.ts`](../client/src/components/geospatial/hooks/useMapInitialization.ts) | `src/components/geospatial/hooks/useMapInitialization.ts` | Mapbox map initialization |
+| [`mapHelpers.ts`](../client/src/utils/mapHelpers.ts)                                           | `src/utils/mapHelpers.ts`                                 | Map helper functions      |
+| [`mapOrientationControls.ts`](../client/src/utils/mapOrientationControls.ts)                   | `src/utils/mapOrientationControls.ts`                     | Map orientation controls  |
 
 ## Logging
 

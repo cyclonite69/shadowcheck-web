@@ -21,6 +21,8 @@ const mockSecretsManager = {
   has: jest.fn(),
   smReachable: true,
   smLastError: null as string | null,
+  smSkipped: false,
+  secretsMode: 'aws' as 'aws' | 'local',
 };
 
 jest.mock('../../server/src/services/secretsManager', () => {
@@ -50,6 +52,8 @@ describe('Health Check Endpoint', () => {
     mockSecretsManager.has.mockReset();
     mockSecretsManager.smReachable = true;
     mockSecretsManager.smLastError = null;
+    mockSecretsManager.smSkipped = false;
+    mockSecretsManager.secretsMode = 'aws';
 
     heapStatsSpy = jest.spyOn(v8, 'getHeapStatistics').mockReturnValue({
       heap_size_limit: 4192 * 1024 * 1024,
@@ -93,6 +97,8 @@ describe('Health Check Endpoint', () => {
     expect(response.body.checks.database.latency_ms).toEqual(expect.any(Number));
     expect(response.body.checks.secrets.status).toBe('ok');
     expect(response.body.checks.secrets.sm_reachable).toBe(true);
+    expect(response.body.checks.secrets.secrets_mode).toBe('aws');
+    expect(response.body.checks.secrets.sm_skipped).toBe(false);
     expect(response.body.checks.memory.status).toBe('ok');
     expect(response.body.checks.memory.heap_used_mb).toBe(80);
     expect(response.body.checks.memory.heap_total_mb).toBe(88);
@@ -288,6 +294,23 @@ describe('Health Check Endpoint', () => {
     expect(response.status).toBe(503);
     expect(response.body.status).toBe('unhealthy');
     expect(response.body.checks.memory.status).toBe('warning');
+  });
+
+  test('should report healthy local mode from loaded environment secrets', async () => {
+    mockSecretsManager.secretsMode = 'local';
+    mockSecretsManager.smSkipped = true;
+    mockSecretsManager.smReachable = false;
+    pool.query.mockResolvedValue({ rows: [{ db_name: 'shadowcheck_db' }] });
+    mockSecretsManager.has.mockReturnValue(true);
+
+    const response = await request(app).get('/health');
+
+    expect(response.status).toBe(200);
+    expect(response.body.status).toBe('healthy');
+    expect(response.body.checks.secrets.status).toBe('ok');
+    expect(response.body.checks.secrets.secrets_mode).toBe('local');
+    expect(response.body.checks.secrets.sm_skipped).toBe(true);
+    expect(response.body.checks.secrets.sm_reachable).toBe(false);
   });
 
   test('should keep overallStatus as unhealthy when mapbox_token is missing but DB check failed', async () => {

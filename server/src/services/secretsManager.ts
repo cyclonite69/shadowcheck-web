@@ -10,6 +10,14 @@ export {};
 const AWS_SECRET_NAME = process.env.SHADOWCHECK_AWS_SECRET || 'shadowcheck/config';
 const AWS_REGION = process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || 'us-east-1';
 
+function isLocalSecretsMode(): boolean {
+  return String(process.env.SHADOWCHECK_SECRETS_MODE || '').toLowerCase() === 'local';
+}
+
+function shouldSkipAwsSecretsWrites(): boolean {
+  return process.env.NODE_ENV === 'test' || isLocalSecretsMode();
+}
+
 type AccessLogEntry = {
   secret: string;
   found: boolean;
@@ -60,6 +68,12 @@ class SecretsManager {
   smLastError: string | null = null;
   /** True once SM has been successfully contacted at least once. */
   smReachable = false;
+  /** True when local/non-AWS mode skipped Secrets Manager on purpose. */
+  smSkipped = false;
+
+  get secretsMode(): 'local' | 'aws' {
+    return isLocalSecretsMode() ? 'local' : 'aws';
+  }
 
   private generatePassword(): string {
     return randomBytes(32).toString('base64').replace(/[=+/]/g, '').slice(0, 32);
@@ -72,8 +86,19 @@ class SecretsManager {
     // Skip AWS SM entirely in test environment unless explicitly requested
     if (process.env.NODE_ENV === 'test' && !process.env.FORCE_AWS_SM) {
       this.awsLoaded = true;
+      this.smSkipped = true;
       return {};
     }
+    // Explicit local/non-AWS mode uses environment credentials only.
+    if (isLocalSecretsMode()) {
+      this.awsLoaded = true;
+      this.smReachable = false;
+      this.smLastError = null;
+      this.smSkipped = true;
+      console.log('[SecretsManager] Local secrets mode: skipping AWS Secrets Manager');
+      return {};
+    }
+    this.smSkipped = false;
     this.awsLoaded = true;
     try {
       const client = new SecretsManagerClient({ region: AWS_REGION });
@@ -197,7 +222,12 @@ class SecretsManager {
     // If AWS SM wasn't reachable (cold-start or expired creds), schedule periodic
     // retries so the app self-heals when credentials are refreshed (e.g. aws sso login).
     // Never schedule retries in test environment.
-    if (!this.awsLoaded && !this.deferredRetryScheduled && process.env.NODE_ENV !== 'test') {
+    if (
+      !this.awsLoaded &&
+      !this.deferredRetryScheduled &&
+      process.env.NODE_ENV !== 'test' &&
+      !isLocalSecretsMode()
+    ) {
       this.deferredRetryScheduled = true;
       this.scheduleRetry();
     }
@@ -205,7 +235,7 @@ class SecretsManager {
 
   private scheduleRetry(delayMs = 10_000): void {
     const MAX_RETRY_INTERVAL = 5 * 60_000; // cap at 5 minutes
-    if (process.env.NODE_ENV === 'test') {
+    if (process.env.NODE_ENV === 'test' || isLocalSecretsMode()) {
       return;
     }
 
@@ -222,7 +252,7 @@ class SecretsManager {
   }
 
   private async retryAwsLoad(): Promise<boolean> {
-    if (process.env.NODE_ENV === 'test') {
+    if (process.env.NODE_ENV === 'test' || isLocalSecretsMode()) {
       return false;
     }
     try {
@@ -279,7 +309,7 @@ class SecretsManager {
     const normalized = key.toLowerCase();
     this.secrets.set(normalized, value);
 
-    if (process.env.NODE_ENV === 'test') {
+    if (shouldSkipAwsSecretsWrites()) {
       return;
     }
 
@@ -311,7 +341,7 @@ class SecretsManager {
       this.secrets.set(normalized, value);
     }
 
-    if (process.env.NODE_ENV === 'test') {
+    if (shouldSkipAwsSecretsWrites()) {
       return;
     }
 
@@ -344,6 +374,10 @@ class SecretsManager {
   async deleteSecret(key: string): Promise<void> {
     const normalized = key.toLowerCase();
     this.secrets.delete(normalized);
+
+    if (isLocalSecretsMode()) {
+      return;
+    }
 
     try {
       const client = new SecretsManagerClient({ region: AWS_REGION });

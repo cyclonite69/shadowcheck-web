@@ -112,8 +112,10 @@ This installs all dependencies including:
 
 ### 3. Environment Configuration
 
-Provision secrets in **AWS Secrets Manager**. For local development, use environment
-variables only as explicit overrides (no secrets written to disk).
+Production secrets live in **AWS Secrets Manager**. Local/non-AWS boots set
+`SHADOWCHECK_SECRETS_MODE=local` and load credentials from the environment.
+`sclocal` uses that local mode by default. `scapi` and `sclocal api` keep the
+AWS Secrets Manager path. Do not write secrets to disk.
 
 ```bash
 # Non-secret config can live in .env if desired
@@ -208,8 +210,8 @@ source ./scripts/local-dev-aliases.sh
 Available helpers:
 
 - `scroot` - `cd` to the repository root.
-- `sclocal` - Wrapper for `docker compose up -d --build`.
-- `scapi` - Recreate the API container with standard AWS development defaults (`AWS_PROFILE=shadowcheck-sso`).
+- `sclocal` - Wrapper for `docker compose up -d --build`. Defaults to local secrets mode and skips AWS Secrets Manager.
+- `scapi` - Recreate the API container with standard AWS development defaults (`AWS_PROFILE=shadowcheck-sso`, `SHADOWCHECK_SECRETS_MODE=aws`).
 - `scgrafana` - Start local Grafana with AWS-backed secrets and reader-role sync.
 - `scps` - Formatted `docker ps` view for ShadowCheck services.
 - `scdb` - Open `psql` as `shadowcheck_user` on the local database.
@@ -291,10 +293,10 @@ client/src/components/
 ├── KeplerPage.tsx              # Kepler workflow
 ├── AdminPage.tsx               # System administration
 ├── FilterPanel.tsx             # Universal filter interface
-├── ActiveFiltersSummary.tsx    # Filter status display
+├── WiglePage.tsx               # WiGLE operations page
+├── MonitoringPage.tsx          # Monitoring page
 ├── Navigation.tsx              # App navigation bar
-└── modals/                     # Modal dialogs
-    └── NetworkContextMenu.jsx  # Right-click context menu
+└── geospatial/                 # Map panels, table, toolbar, and context menu hooks
 ```
 
 #### State Management
@@ -323,15 +325,15 @@ const MyComponent = () => {
 
 ```typescript
 // Data fetching with filters
-import { useFilteredData } from '../hooks/useFilteredData';
+import { useNetworkData } from '../hooks/useNetworkData';
 
 const NetworksList = () => {
-  const { data, loading, error } = useFilteredData('/api/networks');
+  const { networks, loading, error } = useNetworkData();
 
   if (loading) return <LoadingSpinner />;
   if (error) return <ErrorMessage error={error} />;
 
-  return <NetworkTable data={data} />;
+  return <NetworkTable data={networks} />;
 };
 ```
 
@@ -482,7 +484,7 @@ const navItems = [
 
 ```bash
 # Via Docker
-docker exec -it shadowcheck_postgres psql -U shadowcheck_user -d shadowcheck_db
+docker exec -it shadowcheck_postgres_local psql -U shadowcheck_user -d shadowcheck_db
 
 # Direct connection
 psql -U shadowcheck_user -d shadowcheck_db
@@ -492,7 +494,7 @@ psql -U shadowcheck_user -d shadowcheck_db
 
 ```bash
 # Via Docker
-docker exec -i shadowcheck_postgres psql -U shadowcheck_user -d shadowcheck_db < sql/migrations/your_migration.sql
+docker exec -i shadowcheck_postgres_local psql -U shadowcheck_admin -d shadowcheck_db -v ON_ERROR_STOP=1 < sql/migrations/your_migration.sql
 
 # Direct
 psql -U shadowcheck_user -d shadowcheck_db -f sql/migrations/your_migration.sql
@@ -520,9 +522,9 @@ Local restore behavior:
 - recreates `shadowcheck_db`
 - restores with `shadowcheck_admin`
 - reinstalls required extensions
-- reapplies privileges via [`docker/initdb/02-shadowcheck-local-post-restore.sql`](<your-repo-path>/docker/initdb/02-shadowcheck-local-post-restore.sql)
+- reapplies privileges via [`docker/initdb/02-shadowcheck-local-post-restore.sql`](../docker/initdb/02-shadowcheck-local-post-restore.sql)
 
-Do not use [`docker/initdb/01-shadowcheck-local.sql`](<your-repo-path>/docker/initdb/01-shadowcheck-local.sql) as a post-restore replay file. It is the bootstrap/init file for first container start.
+Do not use [`docker/initdb/01-shadowcheck-local.sql`](../docker/initdb/01-shadowcheck-local.sql) as a post-restore replay file. It is the bootstrap/init file for first container start.
 
 #### SQLite Import
 
@@ -818,7 +820,7 @@ npm run dev
 ### Common Scripts
 
 - `scripts/docker-manage.sh` — start/stop/status/logs for Docker services
-- `scripts/db-connect.sh` — open psql connection
+- `scdb` / `scdba` — open psql as `shadowcheck_user` or `shadowcheck_admin`
 - `scripts/refresh-threat-scores.sh` — recompute threat scores
 - `scripts/test-endpoints.sh` — API smoke tests
 
@@ -995,7 +997,7 @@ EXPLAIN ANALYZE SELECT ...;
 Add indexes if needed:
 
 ```sql
-CREATE INDEX idx_locations_bssid ON app.locations_legacy(bssid);
+CREATE INDEX idx_observations_bssid ON app.observations(bssid);
 ```
 
 ## Best Practices

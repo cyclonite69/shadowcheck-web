@@ -61,6 +61,8 @@ describe('SecretsManager', () => {
     secretsManager['retryCount'] = 0;
     secretsManager.smReachable = false;
     secretsManager.smLastError = null;
+    secretsManager.smSkipped = false;
+    delete process.env.SHADOWCHECK_SECRETS_MODE;
   });
 
   afterAll(() => {
@@ -399,5 +401,51 @@ describe('SecretsManager', () => {
     );
     logSpy.mockRestore();
     process.env.NODE_ENV = 'test';
+  });
+
+  test('local secrets mode skips AWS SM and loads environment credentials', async () => {
+    process.env.NODE_ENV = 'development';
+    process.env.SHADOWCHECK_SECRETS_MODE = 'local';
+    delete process.env.FORCE_AWS_SM;
+    process.env.DB_PASSWORD = 'env_password';
+    process.env.MAPBOX_TOKEN = 'pk.env_token';
+    secretsManager.secrets.clear();
+    secretsManager['awsLoaded'] = false;
+    secretsManager.smSkipped = false;
+
+    const logSpy = jest.spyOn(console, 'log').mockImplementation();
+    await secretsManager.load();
+
+    expect(sendMock).not.toHaveBeenCalled();
+    expect(secretsManager.smSkipped).toBe(true);
+    expect(secretsManager.smReachable).toBe(false);
+    expect(secretsManager.secretsMode).toBe('local');
+    expect(secretsManager.get('db_password')).toBe('env_password');
+    expect(secretsManager.get('mapbox_token')).toBe('pk.env_token');
+    expect(secretsManager['deferredRetryScheduled']).toBe(false);
+    logSpy.mockRestore();
+    process.env.NODE_ENV = 'test';
+    delete process.env.SHADOWCHECK_SECRETS_MODE;
+  });
+
+  test('aws secrets mode still contacts Secrets Manager', async () => {
+    process.env.NODE_ENV = 'development';
+    process.env.SHADOWCHECK_SECRETS_MODE = 'aws';
+    process.env.FORCE_AWS_SM = 'true';
+    secretStore = {
+      db_password: 'aws_password',
+      mapbox_token: 'pk.aws_token',
+    };
+    secretsManager.secrets.clear();
+    secretsManager['awsLoaded'] = false;
+
+    await secretsManager.load();
+
+    expect(sendMock).toHaveBeenCalled();
+    expect(secretsManager.smSkipped).toBe(false);
+    expect(secretsManager.secretsMode).toBe('aws');
+    expect(secretsManager.get('db_password')).toBe('aws_password');
+    process.env.NODE_ENV = 'test';
+    delete process.env.SHADOWCHECK_SECRETS_MODE;
   });
 });

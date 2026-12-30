@@ -24,10 +24,15 @@ npm test
 # Run with coverage
 npm run test:cov
 
+# Type-check server, client, and tests
+npm run type-check
+
 # Lint and format check
 npm run lint
 npm run format:check
 ```
+
+CI runs `npm run type-check` in the `typecheck` job so test-only TypeScript errors fail the pipeline before merge.
 
 ## Test Structure
 

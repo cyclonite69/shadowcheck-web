@@ -34,6 +34,12 @@ sclocal() {
     return 1
   fi
 
+  if [ "$wants_api" -eq 1 ]; then
+    export SHADOWCHECK_SECRETS_MODE="${SHADOWCHECK_SECRETS_MODE:-aws}"
+  else
+    export SHADOWCHECK_SECRETS_MODE="${SHADOWCHECK_SECRETS_MODE:-local}"
+  fi
+
   local compose_files=(-f docker-compose.yml -f docker-compose.dev.yml)
   if [[ -f docker-compose.local.yml ]]; then
     compose_files+=(-f docker-compose.local.yml)
@@ -60,6 +66,7 @@ scapi() {
   export AWS_PROFILE="${AWS_PROFILE:-shadowcheck-sso}"
   export AWS_REGION="${AWS_REGION:-us-east-1}"
   export SHADOWCHECK_AWS_SECRET="${SHADOWCHECK_AWS_SECRET:-shadowcheck/config}"
+  export SHADOWCHECK_SECRETS_MODE="${SHADOWCHECK_SECRETS_MODE:-aws}"
 
   docker compose up -d --build --force-recreate api "$@"
 }

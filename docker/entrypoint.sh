@@ -7,6 +7,13 @@ SOCKET=/var/run/docker.sock
 AWS_SECRET_NAME="${SHADOWCHECK_AWS_SECRET:-shadowcheck/config}"
 
 load_runtime_secrets() {
+  # Explicit local/non-AWS mode uses environment credentials and skips SM.
+  # Production/AWS mode still fetches shadowcheck/config whenever the CLI exists.
+  if [ "${SHADOWCHECK_SECRETS_MODE:-}" = "local" ]; then
+    echo "[entrypoint] Local secrets mode: skipping AWS Secrets Manager fetch"
+    return 0
+  fi
+
   # Never short-circuit on DB_PASSWORD / DB_ADMIN_PASSWORD — those must always
   # come from AWS Secrets Manager.  Only skip the fetch when non-credential
   # tokens are already present AND the aws CLI isn't available.

@@ -32,10 +32,16 @@ router.get('/health', async (req, res) => {
       ? importantSecrets.length
       : importantSecrets.filter((s) => sm.has(s)).length;
 
+  const secretsMode =
+    sm.secretsMode || (process.env.SHADOWCHECK_SECRETS_MODE === 'local' ? 'local' : 'aws');
+  const smSkipped = Boolean(sm.smSkipped) || secretsMode === 'local';
+
   const secretsCheck: Record<string, unknown> = {
     required_count: criticalSecrets.length,
     important_count: importantSecrets.length,
     loaded_count: criticalLoaded + importantLoaded,
+    secrets_mode: secretsMode,
+    sm_skipped: smSkipped,
     sm_reachable: (secretsManager as any).default.smReachable,
   };
 

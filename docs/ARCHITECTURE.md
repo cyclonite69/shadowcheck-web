@@ -45,11 +45,11 @@ Diagrams currently live in the wiki Mermaid blocks and this document. No version
 ┌─────────────────────────────────────────────────────────────┐
 │                   React Frontend (Vite)                      │
 │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │
-│  │Dashboard │  │Geospatial│  │ Analytics│  │ML Training│   │
-│  │   Page   │  │   Intel  │  │   Page   │  │   Page    │   │
+│  │Dashboard │  │Geospatial│  │ Analytics│  │ Monitoring│   │
+│  │   Page   │  │ Explorer │  │   Page   │  │   Page    │   │
 │  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │
 │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │
-│  │  Admin   │  │ API Test │  │WiGLE Test│  │Kepler Test│   │
+│  │  Admin   │  │  WiGLE   │  │  Kepler  │  │  Start   │   │
 │  │   Page   │  │   Page   │  │   Page   │  │   Page    │   │
 │  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │
 │                                                             │
@@ -210,14 +210,14 @@ client/src/
 │   ├── Navigation.tsx           # App navigation
 │   └── modals/                  # Modal components
 ├── hooks/                # Custom React hooks
-│   ├── useFilteredData.ts       # Data filtering logic
+│   ├── useNetworkData.ts        # Network data fetching
 │   ├── useAdaptedFilters.ts     # Filter adaptation
 │   └── usePageFilters.ts        # Page-specific filters
 ├── stores/               # State management
 │   └── filterStore.ts           # Zustand filter store
 ├── utils/                # Utility functions
 │   ├── filterCapabilities.ts    # Filter configuration
-│   ├── mapboxLoader.ts          # Mapbox integration
+│   ├── mapHelpers.ts            # Map helper functions
 │   └── geospatial/              # Tooltip, popup, and map helpers
 ├── logging/              # Client-side logging
 │   └── clientLogger.ts          # Error reporting
@@ -289,7 +289,7 @@ server/src/
 ├── config/               # Configuration
 │   └── database.ts             # Database configuration
 ├── validation/           # Input validation
-│   ├── schemas.ts              # Joi validation schemas
+│   ├── schemas.ts              # Domain validation schemas
 │   └── middleware.ts           # Validation middleware
 ├── errors/               # Error handling
 │   ├── AppError.ts             # Custom error classes
@@ -317,7 +317,7 @@ Organized by feature with sub-components for distinct concerns:
 - `KeplerPage.tsx` (207 lines)
   - **Status:** Completed (Modularized March 2026)
   - Visualization logic extracted to `KeplerVisualization.tsx`, `KeplerControls.tsx`, and `KeplerFilters.tsx`.
-- `AnalyticsCharts.tsx` (501 lines) - Multiple chart types, single orchestration purpose
+- `analytics/components/AnalyticsCharts.tsx` - Multiple chart types, single orchestration purpose
 
 **Configuration:**
 
@@ -365,9 +365,9 @@ User Request
 
 ```
 
-[WiGLE CSV Import] → Import Script
+[WiGLE / SQLite / KML Import] → Import pipeline
 ↓
-[PostgreSQL] → app.wigle_networks_enriched
+[PostgreSQL] → app.wigle_v2_networks_search / app.wigle_v3_observations
 ↓
 [Enrichment System] → Multi-API Venue Lookup
 ├─→ [LocationIQ API] → Conflict Resolution
@@ -375,7 +375,7 @@ User Request
 ├─→ [Overpass API] → Best Match Selection
 └─→ [Nominatim API] → Gap Filling
 ↓
-[PostgreSQL] → app.ap_addresses (venue names, categories)
+[PostgreSQL] → source-owned enrichment tables and geocoding cache
 ↓
 [Frontend] → Display Enriched Network Data
 
@@ -573,7 +573,7 @@ Fleet SSID filters (e.g., `xfinitywifi`, `hurleyguest`, `masimo`) now apply **on
 
 - **Primary Threat**: Unauthorized data access and manipulation
 - **Mitigation**:
-  - Rate limiting (1000 req/15min per IP) via Redis
+  - Rate limiting (50,000 req/15min per IP) via express-rate-limit
   - API key for sensitive endpoints
   - CORS origin whitelisting
   - SQL injection prevention (parameterized queries)
@@ -600,8 +600,8 @@ res.setHeader('Strict-Transport-Security', 'max-age=31536000');
 
 **Current:**
 
-- AWS Secrets Manager for credentials (db_password, wigle_api_token, etc.)
-- `secretsManager.ts` handles loading from AWS SM (env vars only for explicit overrides).
+- AWS Secrets Manager for production credentials (db_password, wigle_api_token, etc.)
+- `secretsManager.ts` loads from AWS SM in AWS mode. `SHADOWCHECK_SECRETS_MODE=local` skips SM and uses environment credentials.
 - No hardcoded tokens in frontend; served via protected backend endpoints.
 
 ## Scalability Considerations
@@ -672,7 +672,7 @@ res.setHeader('Strict-Transport-Security', 'max-age=31536000');
 
 ### Phase 1: Modularization (Completed)
 
-- [x] Break `server/server.js` into modules
+- [x] Break `server/server.ts` into modules
 - [x] Implement repository pattern
 - [x] Add service layer for business logic
 - [x] Create typed configuration management
@@ -684,7 +684,7 @@ res.setHeader('Strict-Transport-Security', 'max-age=31536000');
 - [ ] Implement database read replicas
 - [x] Add connection pool monitoring
 - [x] Optimize slow queries with materialized views
-- [x] Implement background job queue (Bull)
+- [x] Implement background job scheduling (`node-schedule`)
 
 ### Phase 3: Security Hardening (Planned)
 

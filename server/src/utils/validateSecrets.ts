@@ -2,6 +2,8 @@ interface SecretsManager {
   load: () => Promise<void>;
   smReachable?: boolean;
   smLastError?: string | null;
+  smSkipped?: boolean;
+  secretsMode?: 'local' | 'aws';
 }
 
 interface Logger {
@@ -26,6 +28,12 @@ async function validateSecrets(options: ValidateSecretsOptions): Promise<boolean
 
   try {
     await secretsManager.load();
+
+    // Local/non-AWS mode loads credentials from the environment on purpose.
+    if (secretsManager.secretsMode === 'local') {
+      logger.info('Local secrets mode: using environment credentials; AWS Secrets Manager skipped');
+      return true;
+    }
 
     // Warn loudly if SM wasn't reachable — secrets may be incomplete
     if (!secretsManager.smReachable) {

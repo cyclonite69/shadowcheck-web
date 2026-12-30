@@ -23,6 +23,10 @@ describe('validateSecrets', () => {
       throw new Error(`process.exit called with code ${code}`);
     });
     jest.clearAllMocks();
+    (secretsManager as any).smReachable = true;
+    (secretsManager as any).smLastError = null;
+    (secretsManager as any).smSkipped = false;
+    (secretsManager as any).secretsMode = 'aws';
   });
 
   it('should return true when secrets are loaded successfully', async () => {
@@ -36,6 +40,26 @@ describe('validateSecrets', () => {
     });
     expect(result).toBe(true);
     expect(secretsManager.load).toHaveBeenCalled();
+  });
+
+  it('should skip the SM unreachable warning in local secrets mode', async () => {
+    (secretsManager.load as jest.Mock).mockResolvedValue(undefined);
+    (secretsManager as any).smReachable = false;
+    (secretsManager as any).smSkipped = true;
+    (secretsManager as any).secretsMode = 'local';
+
+    const result = await validateSecrets({
+      secretsManager: secretsManager as any,
+      logger,
+      exit: exitMock as any,
+    });
+    expect(result).toBe(true);
+    expect(logger.info).toHaveBeenCalledWith(
+      expect.stringContaining('Local secrets mode: using environment credentials')
+    );
+    expect(logger.warn).not.toHaveBeenCalledWith(
+      expect.stringContaining('AWS SECRETS MANAGER IS UNREACHABLE')
+    );
   });
 
   it('should warn when SM is unreachable', async () => {
