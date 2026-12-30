@@ -270,6 +270,64 @@ describe('adminOrphanNetworksService', () => {
       expect(calls[1][1]).toEqual(['00:11:22', 'wigle_match_imported_v3', 'NET1', true, 1, null]);
     });
 
+    it('strips nested null bytes from streetAddress and locationClusters before import', async () => {
+      adminQuery.mockResolvedValueOnce({ rows: [{ bssid: '00:11:22', type: 'WIFI' }] });
+
+      const wigleData = {
+        success: true,
+        networkId: 'NET1',
+        name: 'Apple\u0000Device',
+        comment: 'Null\u0000Comment',
+        locationClusters: [
+          {
+            clusterSsid: 'BLE\u0000Tag\u0000',
+            locations: [
+              {
+                ssid: 'Inner\u0000Name',
+                comment: 'Null\u0000Payload',
+                lat: 1,
+                lon: 1,
+              },
+            ],
+          },
+        ],
+        streetAddress: {
+          city: 'Flint\u0000',
+          road: 'S\u0000Saginaw\u0000St',
+          country: 'United\u0000States',
+        },
+      };
+
+      fetchUpstream.mockResolvedValueOnce({ ok: true, status: 200, data: wigleData });
+      wigleService.importWigleV3NetworkDetail.mockResolvedValueOnce();
+      importObservations.mockResolvedValueOnce({ newCount: 1, totalCount: 1, failedCount: 0 });
+      wigleService.getWigleObservations.mockResolvedValueOnce({ total: 1 });
+      adminQuery.mockResolvedValueOnce({ rows: [] });
+
+      const res = await backfillOrphanNetworkFromWigle('00:11:22');
+      expect(res.status).toBe('wigle_match_imported_v3');
+      expect(wigleService.importWigleV3NetworkDetail).toHaveBeenCalledTimes(1);
+
+      const imported = wigleService.importWigleV3NetworkDetail.mock.calls[0][0];
+      expect(imported.name).toBe('AppleDevice');
+      expect(imported.comment).toBe('NullComment');
+      expect(imported.ssid).toBe('BLETag');
+      expect(imported.location_clusters).not.toContain('\u0000');
+      expect(imported.street_address).not.toContain('\u0000');
+
+      const parsedClusters = JSON.parse(imported.location_clusters);
+      expect(parsedClusters[0].clusterSsid).toBe('BLETag');
+      expect(parsedClusters[0].locations[0].ssid).toBe('InnerName');
+      expect(parsedClusters[0].locations[0].comment).toBe('NullPayload');
+
+      const parsedAddress = JSON.parse(imported.street_address);
+      expect(parsedAddress).toEqual({
+        city: 'Flint',
+        road: 'SSaginawSt',
+        country: 'UnitedStates',
+      });
+    });
+
     it('should handle API rate limit response', async () => {
       adminQuery.mockResolvedValueOnce({ rows: [{ bssid: '00:11:22', type: 'WIFI' }] });
       fetchUpstream.mockResolvedValueOnce({

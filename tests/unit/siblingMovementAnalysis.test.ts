@@ -185,4 +185,39 @@ describe('sibling movement observation analysis', () => {
     const invalidCsv = toCsv([makeWindow('2026-01-01T00:00:00Z', 95, -83, 42, -83)]);
     expect(() => parseMovementCsv(invalidCsv)).toThrow();
   });
+
+  test('rejects an empty export and an unexpected header', () => {
+    expect(() => parseMovementCsv('')).toThrow('Movement CSV is empty.');
+    expect(() => parseMovementCsv('bssid1,bssid2\n00:11:22:00:00:01,00:11:22:00:00:02')).toThrow(
+      'Unexpected CSV header'
+    );
+  });
+
+  test('accepts a UTF-8 BOM on the export header', () => {
+    const csv = `\uFEFF${toCsv([makeWindow('2026-01-01T00:00:00Z', 42, -83, 42, -83)])}`;
+    expect(parseMovementCsv(csv)).toHaveLength(1);
+  });
+
+  test('rejects an empty window row that still contains observation data', () => {
+    const csv = `${HEADER}\n${[
+      '00:11:22:00:00:01',
+      '00:11:22:00:00:02',
+      'same_oui_proximity',
+      '0.8',
+      'not_sibling',
+      'scanner-1',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+    ].join(',')}`;
+
+    expect(() => parseMovementCsv(csv)).toThrow('empty window must not contain observation data');
+  });
 });
