@@ -8,7 +8,7 @@
 # Stage 1: shared-builder
 # ============================================================================
 # Runs once, produces both /app/dist (frontend) and /app/dist/server (backend)
-FROM node:26.13.0-alpine AS shared-builder
+FROM node:26.15.1-alpine AS shared-builder
 
 WORKDIR /app
 
@@ -38,7 +38,7 @@ RUN npm ci --omit=dev
 # ============================================================================
 # Stage 2: api (Node.js production runtime)
 # ============================================================================
-FROM node:26.13.0-alpine AS api
+FROM node:26.15.1-alpine AS api
 
 # Install runtime utilities only (no build tools)
 RUN apk add --no-cache bash dumb-init postgresql-client aws-cli docker-cli docker-cli-compose su-exec curl exiftool
@@ -104,7 +104,7 @@ CMD ["node", "dist/server/server/server.js"]
 # ============================================================================
 # Stage 3: frontend (nginx runtime)
 # ============================================================================
-FROM nginx:1.31.8-alpine AS frontend
+FROM nginx:1.31.11-alpine AS frontend
 
 # Copy frontend build from shared-builder (not from api stage)
 COPY --from=shared-builder /app/dist /usr/share/nginx/html
@@ -131,7 +131,7 @@ CMD ["nginx", "-g", "daemon off;"]
 # Builds the frontend with VITE_E2E=true (loaded from client/.env.e2e via
 # --mode e2e). Kept separate so the production `shared-builder` stage is
 # never tainted with test seams.
-FROM node:26.13.0-alpine AS frontend-e2e-builder
+FROM node:26.15.1-alpine AS frontend-e2e-builder
 
 WORKDIR /app
 
@@ -156,7 +156,7 @@ RUN npm run build:e2e
 # ============================================================================
 # Stage 5: frontend-e2e (nginx runtime with e2e test seams)
 # ============================================================================
-FROM nginx:1.31.8-alpine AS frontend-e2e
+FROM nginx:1.31.11-alpine AS frontend-e2e
 
 COPY --from=frontend-e2e-builder /app/dist /usr/share/nginx/html
 ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
