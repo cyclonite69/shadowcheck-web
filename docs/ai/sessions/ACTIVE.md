@@ -97,20 +97,26 @@ ordinary DB, backend, or architecture investigations.
 - Redis: shadowcheck_web_redis_dev (`sclocal` overlay; base compose name is shadowcheck_web_redis)
 - API: shadowcheck_web_api_dev (port 3001, nodemon; base compose name is shadowcheck_web_api)
 - Frontend: shadowcheck_web_frontend (port 8080). Port 5173 is the separate Vite `npm run dev:frontend` server.
-- AWS Secrets Manager: UNAVAILABLE — expected, not a bug
-  (SecretsManager unavailable warnings in logs are normal)
+- AWS Secrets Manager: skipped on default `sclocal` boots. `sclocal` sets
+  `SHADOWCHECK_SECRETS_MODE=local`, so Secrets Manager is not fetched.
+  Local-mode skip logs and `sm_reachable` false are expected.
 - EC2/SSM: NOT IN USE — do not attempt SSM connections
-- Local secrets load from: .env.local via loadEnv canonical helper
+- Local secrets: `sclocal` defaults to `SHADOWCHECK_SECRETS_MODE=local` and
+  loads credentials from the environment. Optional `.env.local` is still
+  passed when present. `loadEnv` still reads `.env` then optional `.env.local`.
+  `scapi` and `sclocal api` keep AWS mode (`SHADOWCHECK_SECRETS_MODE=aws`).
 - DB credentials: see docker-compose.yml environment section
 - Admin DB user: shadowcheck_admin / shadowcheck_db
 
 **What this means for agents:**
 
 - Never attempt SSM tunnel or EC2 connections
-- Never treat SecretsManager warnings as errors requiring fixes
+- Never treat local-mode Secrets Manager skip logs or `sm_reachable` false as
+  errors requiring fixes
 - All migrations run against shadowcheck_postgres_local container
 - Use docker exec -i shadowcheck_postgres_local psql for DB access
-- sclocal alias starts the full local dev stack
+- `sclocal` starts the full local dev stack in local secrets mode. Use `scapi`
+  or `sclocal api` when the AWS Secrets Manager path is required.
 
 ---
 
