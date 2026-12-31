@@ -436,6 +436,7 @@
 - **geospatial:** pixel-align checkbox and type cells to row center ([7b6b115](https://github.com/cyclonite69/shadowcheck-web/commit/7b6b1150bafbf4a28e905bbed051fea5809b5010))
 - **geospatial:** popup always centers within map container viewport ([255dfb6](https://github.com/cyclonite69/shadowcheck-web/commit/255dfb6dfb30e8fc2d4a89eb66fa4fb5052979b8))
 - **geospatial:** portal context menu, wire Investigate, fix Notes bssid capture ([019fedd](https://github.com/cyclonite69/shadowcheck-web/commit/019feddd9e813f14ac7a526d00828d9a2f5f2eec))
+- **geospatial:** preserve explorer sort order ([444efb5](https://github.com/cyclonite69/shadowcheck-web/commit/444efb547ae197763d51901f1d6e05273c7f5778))
 - **geospatial:** preserve scroll during sibling hydration ([8fbd7db](https://github.com/cyclonite69/shadowcheck-web/commit/8fbd7db708844e5c8dd3710bb59a0d9c9d2403bf))
 - **geospatial:** prevent automatic zoom-out when viewport is locked ([e10ca35](https://github.com/cyclonite69/shadowcheck-web/commit/e10ca358f5b93ee12cf22657d906870eeca947c1))
 - **geospatial:** prevent automatic zoom-out when viewport is locked ([964974d](https://github.com/cyclonite69/shadowcheck-web/commit/964974d304b7bec513b2eec8da42d675cf90460a))

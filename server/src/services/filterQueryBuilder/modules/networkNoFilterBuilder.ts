@@ -82,7 +82,7 @@ export function buildNetworkNoFilterListQuery(
       ne.weighted_lat,
       ne.weighted_lon,
       ne.accuracy_meters AS accuracy_meters,
-      NULL::numeric AS stationary_confidence,
+      ne.stationary_confidence AS stationary_confidence,
       ${NT_SELECT_FIELDS},
       COALESCE(nn_agg.notes_count, 0)::integer AS notes_count,
       JSONB_BUILD_OBJECT('score', ne.threat_score::text, 'level', ne.threat_level) AS threat,

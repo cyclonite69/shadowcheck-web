@@ -3,6 +3,8 @@ import {
   buildPatternGroupsFromCanonicalMap,
   buildSiblingGroupMap,
   expandNetworksForSiblingSearch,
+  collapseSiblingNetworksPreservingOrder,
+  sortExplorerNetworks,
   mergeSiblingComponentsIntoGroupMap,
   hasPrecomputedSiblings,
   buildAdjacencyFromPrecomputed,
@@ -117,6 +119,136 @@ describe('siblingGroupGraph', () => {
       );
 
       expect(expanded.map((n) => n.bssid?.toUpperCase())).toContain('BE:61:A3:7C:BD:09');
+    });
+
+    it('keeps threat-score order after sibling hydration instead of regrouping', () => {
+      const searchResults = [
+        { bssid: 'AA:BB:CC:DD:EE:20', threat_score: 94.2, lastSeen: '2026-01-02T00:00:00Z' },
+        { bssid: 'AA:BB:CC:DD:EE:01', threat_score: 90.1, lastSeen: '2026-01-01T00:00:00Z' },
+      ] as NetworkRow[];
+      const missing = [
+        { bssid: 'AA:BB:CC:DD:EE:10', threat_score: 93.6, lastSeen: '2026-01-03T00:00:00Z' },
+      ] as NetworkRow[];
+      const siblings = new Map<string, string>([
+        ['AA:BB:CC:DD:EE:20', 'S1'],
+        ['AA:BB:CC:DD:EE:10', 'S1'],
+      ]);
+
+      const { networks: expanded } = expandNetworksForSiblingSearch(
+        searchResults,
+        missing,
+        siblings,
+        '',
+        [{ column: 'threat_score', direction: 'desc' }]
+      );
+
+      expect(expanded.map((n) => n.threat_score)).toEqual([94.2, 93.6, 90.1]);
+    });
+
+    it('preserves the server order when sibling hydration adds no rows', () => {
+      const serverOrderedRows = [
+        { bssid: 'AA:BB:CC:DD:EE:01', threat_score: 90.1 },
+        { bssid: 'AA:BB:CC:DD:EE:20', threat_score: 94.2 },
+      ] as NetworkRow[];
+
+      const { networks } = expandNetworksForSiblingSearch(serverOrderedRows, [], new Map(), '', [
+        { column: 'threat_score', direction: 'desc' },
+      ]);
+
+      expect(networks).toEqual(serverOrderedRows);
+    });
+
+    it.each([
+      ['observations', 909, 833],
+      ['threat_rule_score', 103.88, 102.9],
+      ['threat_ml_boost', 100, 96.54],
+      ['max_altitude_m', 541, 528],
+      ['altitude_span_m', 390, 335],
+      ['unique_days', 222, 179],
+      ['sibling_count', 20, 16],
+      ['wigle_v3_observation_count', 743, 645],
+      ['latitude', 43.2, 43.1],
+      ['rawLatitude', 43.2, 43.1],
+      ['stationaryConfidence', 0.95, 0.75],
+    ] as const)(
+      'sorts hydrated rows numerically by %s descending',
+      (column, highValue, lowValue) => {
+        const rows = [
+          { ...row('AA:BB:CC:DD:EE:01', ''), [column]: lowValue },
+          { ...row('AA:BB:CC:DD:EE:02', ''), [column]: highValue },
+        ] as NetworkRow[];
+
+        expect(
+          sortExplorerNetworks(rows, [{ column, direction: 'desc' }]).map((net) => net.bssid)
+        ).toEqual(['AA:BB:CC:DD:EE:02', 'AA:BB:CC:DD:EE:01']);
+      }
+    );
+
+    it('sorts timestamps chronologically and keeps blanks last in both directions', () => {
+      const rows = [
+        { bssid: 'AA:BB:CC:DD:EE:01', firstSeen: '2026-10-03T18:10:00Z' },
+        { bssid: 'AA:BB:CC:DD:EE:02', firstSeen: '2026-10-03T18:00:00Z' },
+        { bssid: 'AA:BB:CC:DD:EE:03', firstSeen: null },
+      ] as NetworkRow[];
+
+      expect(
+        sortExplorerNetworks(rows, [{ column: 'firstSeen', direction: 'asc' }]).map(
+          (net) => net.bssid
+        )
+      ).toEqual(['AA:BB:CC:DD:EE:02', 'AA:BB:CC:DD:EE:01', 'AA:BB:CC:DD:EE:03']);
+      expect(
+        sortExplorerNetworks(rows, [{ column: 'firstSeen', direction: 'desc' }]).map(
+          (net) => net.bssid
+        )
+      ).toEqual(['AA:BB:CC:DD:EE:01', 'AA:BB:CC:DD:EE:02', 'AA:BB:CC:DD:EE:03']);
+    });
+
+    it('uses BSSID ascending as a deterministic tiebreaker', () => {
+      const rows = [
+        { bssid: 'AA:BB:CC:DD:EE:02', observations: 12 },
+        { bssid: 'AA:BB:CC:DD:EE:01', observations: 12 },
+      ] as NetworkRow[];
+
+      expect(
+        sortExplorerNetworks(rows, [{ column: 'observations', direction: 'desc' }]).map(
+          (net) => net.bssid
+        )
+      ).toEqual(['AA:BB:CC:DD:EE:01', 'AA:BB:CC:DD:EE:02']);
+    });
+  });
+
+  describe('sortExplorerNetworks', () => {
+    it('places blank displayed frequencies last in both directions', () => {
+      const rows = [
+        { bssid: 'AA:BB:CC:DD:EE:01', type: 'N', frequency: 521310 },
+        { bssid: 'AA:BB:CC:DD:EE:02', type: 'W', frequency: 2412 },
+        { bssid: 'AA:BB:CC:DD:EE:03', type: 'W', frequency: 5180 },
+      ] as NetworkRow[];
+
+      expect(
+        sortExplorerNetworks(rows, [{ column: 'frequency', direction: 'desc' }]).map((n) => n.bssid)
+      ).toEqual(['AA:BB:CC:DD:EE:03', 'AA:BB:CC:DD:EE:02', 'AA:BB:CC:DD:EE:01']);
+      expect(
+        sortExplorerNetworks(rows, [{ column: 'frequency', direction: 'asc' }]).map((n) => n.bssid)
+      ).toEqual(['AA:BB:CC:DD:EE:02', 'AA:BB:CC:DD:EE:03', 'AA:BB:CC:DD:EE:01']);
+    });
+  });
+
+  describe('collapseSiblingNetworksPreservingOrder', () => {
+    it('keeps the first sorted member and leaves the collapsed subset sorted', () => {
+      const rows = [
+        { bssid: 'AA:BB:CC:DD:EE:20', threat_score: 94.2 },
+        { bssid: 'AA:BB:CC:DD:EE:10', threat_score: 93.6 },
+        { bssid: 'AA:BB:CC:DD:EE:01', threat_score: 90.1 },
+      ] as NetworkRow[];
+      const groupMap = new Map<string, string>([
+        ['AA:BB:CC:DD:EE:20', 'S1'],
+        ['AA:BB:CC:DD:EE:10', 'S1'],
+      ]);
+
+      const collapsed = collapseSiblingNetworksPreservingOrder(rows, groupMap, () => true);
+      expect(collapsed.map((n) => n.bssid)).toEqual(['AA:BB:CC:DD:EE:20', 'AA:BB:CC:DD:EE:01']);
+      expect(collapsed.map((n) => n.threat_score)).toEqual([94.2, 90.1]);
     });
   });
 

@@ -1,4 +1,5 @@
 import { useNetworkSort } from '../../../client/src/components/geospatial/hooks/useNetworkSort';
+import { API_SORT_MAP, NETWORK_COLUMNS } from '../../../client/src/constants/network';
 import type { SortState } from '../../../client/src/types/network';
 
 type SortUpdater = SortState[] | ((prev: SortState[]) => SortState[]);
@@ -36,6 +37,16 @@ function createHarness(initialSort: SortState[] = []) {
 }
 
 describe('useNetworkSort', () => {
+  it('maps every sortable table column to a server sort key', () => {
+    const sortableColumns = Object.entries(NETWORK_COLUMNS)
+      .filter(([, config]) => config.sortable)
+      .map(([column]) => column);
+
+    for (const column of sortableColumns) {
+      expect(API_SORT_MAP[column as keyof typeof API_SORT_MAP]).toBeTruthy();
+    }
+  });
+
   it('starts a plain click on a mapped sortable column at ascending', () => {
     const harness = createHarness();
 
