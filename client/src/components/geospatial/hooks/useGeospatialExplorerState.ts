@@ -442,9 +442,10 @@ export const useGeospatialExplorerState = ({
         networks,
         missingSiblings,
         visibleSiblingGroupMap,
-        quickSearch
+        quickSearch,
+        sort
       ),
-    [networks, missingSiblings, visibleSiblingGroupMap, quickSearch]
+    [networks, missingSiblings, visibleSiblingGroupMap, quickSearch, sort]
   );
   const filteredNetworks = expansionResult.networks;
   const unresolvedSearchBssids = useMemo(

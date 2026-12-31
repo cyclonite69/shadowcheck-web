@@ -5,6 +5,7 @@ jest.mock('../../server/src/config/container', () => ({
   v2Service: mockV2Service,
 }));
 
+import { API_SORT_MAP, NETWORK_COLUMNS } from '../../client/src/constants/network';
 import {
   parseJsonParam,
   parseAndValidateFilters,
@@ -152,7 +153,66 @@ describe('v2 filteredHelpers', () => {
     it('resolves sorting mapping for threat and other columns', () => {
       const clause = buildOrderBy('threat,ssid', 'desc,asc');
       expect(clause).toContain('CASE UPPER(COALESCE(ne.threat_level');
-      expect(clause).toContain("LOWER(COALESCE(ne.ssid, '')) ASC");
+      expect(clause).toContain("NULLIF(LOWER(BTRIM(COALESCE((ne.ssid)::text, ''))), '') ASC");
+    });
+
+    it('orders numeric columns descending with nulls last and a bssid tiebreaker', () => {
+      const clause = buildOrderBy('threat_score', 'desc');
+      expect(clause).toBe('ne.threat_score DESC NULLS LAST, ne.bssid ASC');
+    });
+
+    it('orders numeric columns ascending with nulls last and a bssid tiebreaker', () => {
+      const clause = buildOrderBy('observations', 'asc');
+      expect(clause).toBe('ne.observations ASC NULLS LAST, ne.bssid ASC');
+    });
+
+    it('sorts displayed wifi frequency and channel, leaving blanks last', () => {
+      const frequency = buildOrderBy('frequency', 'desc');
+      expect(frequency).toContain("UPPER(COALESCE(ne.type, '')) = 'W'");
+      expect(frequency).toContain('ne.frequency <> 0');
+      expect(frequency).toContain('DESC NULLS LAST');
+      expect(frequency).toContain('ne.bssid ASC');
+      expect(buildOrderBy('frequency', 'asc')).toContain('ASC NULLS LAST');
+
+      const channel = buildOrderBy('channel', 'asc');
+      expect(channel).toContain('ROUND((ne.frequency - 2407) / 5.0)');
+      expect(channel).toContain('ROUND((ne.frequency - 5950) / 5.0) + 1');
+      expect(channel).toContain('ASC NULLS LAST');
+      expect(buildOrderBy('channel', 'desc')).toContain('DESC NULLS LAST');
+      expect(channel).toContain('ne.bssid ASC');
+    });
+
+    it('maps every sortable table column to a whitelisted SQL sort expression', () => {
+      const sortableColumns = Object.entries(NETWORK_COLUMNS).filter(
+        ([, config]) => config.sortable
+      );
+
+      for (const [column] of sortableColumns) {
+        const apiSortColumn = API_SORT_MAP[column as keyof typeof API_SORT_MAP];
+        expect(apiSortColumn).toBeTruthy();
+        for (const direction of ['asc', 'desc'] as const) {
+          const orderBy = buildOrderBy(apiSortColumn, direction);
+          expect(orderBy).toContain(`${direction.toUpperCase()} NULLS LAST`);
+          expect(orderBy.endsWith(', ne.bssid ASC')).toBe(true);
+          if (apiSortColumn !== 'last_seen') {
+            expect(orderBy).not.toMatch(/^ne\.last_seen (ASC|DESC) NULLS LAST/);
+          }
+        }
+      }
+    });
+
+    it('does not interpolate unsupported sort input into SQL', () => {
+      expect(buildOrderBy('threat_score; DROP TABLE app.networks', 'asc')).toBe(
+        'ne.last_seen ASC NULLS LAST, ne.bssid ASC'
+      );
+    });
+
+    it('maps device_class and keeps blank text last', () => {
+      const clause = buildOrderBy('device_class', 'asc');
+      expect(clause).toContain(
+        "NULLIF(LOWER(BTRIM(COALESCE((COALESCE(sd.device_type, odg.surveillance_type))::text, ''))), '') ASC NULLS LAST"
+      );
+      expect(clause).toContain('ne.bssid ASC');
     });
   });
 

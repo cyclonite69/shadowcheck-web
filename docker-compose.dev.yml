@@ -40,4 +40,4 @@ services:
   redis:
     container_name: shadowcheck_web_redis_dev
     ports:
-      - "6380:6379" # Different port for dev to avoid conflicts
+      - "127.0.0.1:6380:6379" # localhost only; different port for dev to avoid conflicts

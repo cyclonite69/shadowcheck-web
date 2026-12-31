@@ -373,7 +373,9 @@ describe('UniversalFilterQueryBuilder – SQL content', () => {
 
   test('manufacturer sort uses schema-compatible expression', () => {
     const orderBy = buildOrderBy('manufacturer', 'asc');
-    expect(orderBy).toContain("LOWER(COALESCE(ne.manufacturer, '')) ASC NULLS LAST");
+    expect(orderBy).toContain(
+      "NULLIF(LOWER(BTRIM(COALESCE((ne.manufacturer)::text, ''))), '') ASC NULLS LAST"
+    );
     expect(orderBy).toContain('ASC');
   });
 
@@ -396,7 +398,9 @@ describe('UniversalFilterQueryBuilder – SQL content', () => {
 
   test('all_tags sort uses aggregated all_tags field', () => {
     const orderBy = buildOrderBy('all_tags', 'asc');
-    expect(orderBy).toContain("LOWER(COALESCE(nt.all_tags, '')) ASC NULLS LAST");
+    expect(orderBy).toContain(
+      "NULLIF(LOWER(BTRIM(COALESCE((nt.all_tags)::text, ''))), '') ASC NULLS LAST"
+    );
     expect(orderBy).toContain('ASC');
   });
 
@@ -407,14 +411,20 @@ describe('UniversalFilterQueryBuilder – SQL content', () => {
 
   test('geocoded text fields sort by their selected aliases', () => {
     const orderBy = buildOrderBy('geocoded_address,geocoded_provider', 'asc,desc');
-    expect(orderBy).toContain("LOWER(COALESCE(ne.geocoded_address, '')) ASC NULLS LAST");
-    expect(orderBy).toContain("LOWER(COALESCE(ne.geocoded_provider, '')) DESC NULLS LAST");
+    expect(orderBy).toContain(
+      "NULLIF(LOWER(BTRIM(COALESCE((ne.geocoded_address)::text, ''))), '') ASC NULLS LAST"
+    );
+    expect(orderBy).toContain(
+      "NULLIF(LOWER(BTRIM(COALESCE((ne.geocoded_provider)::text, ''))), '') DESC NULLS LAST"
+    );
   });
 
   test('boolean and tag sort keys use selected alias expressions', () => {
     const orderBy = buildOrderBy('is_ignored,all_tags', 'desc,asc');
     expect(orderBy).toContain('WHEN nt.is_ignored IS TRUE THEN 1');
-    expect(orderBy).toContain("LOWER(COALESCE(nt.all_tags, '')) ASC NULLS LAST");
+    expect(orderBy).toContain(
+      "NULLIF(LOWER(BTRIM(COALESCE((nt.all_tags)::text, ''))), '') ASC NULLS LAST"
+    );
   });
 
   test('activity, raw coordinate, and sibling columns are sortable', () => {
@@ -431,7 +441,9 @@ describe('UniversalFilterQueryBuilder – SQL content', () => {
     expect(orderBy).toContain('ne.sibling_count ASC NULLS LAST');
     expect(orderBy).toContain('ne.sibling_max_confidence DESC NULLS LAST');
     expect(orderBy).toContain('WHEN ne.has_strong_sibling IS TRUE THEN 1');
-    expect(orderBy).toContain("LOWER(COALESCE(ne.sibling_bssids::text, '')) ASC NULLS LAST");
+    expect(orderBy).toContain(
+      "NULLIF(LOWER(BTRIM(COALESCE((ne.sibling_bssids::text)::text, ''))), '') ASC NULLS LAST"
+    );
   });
 
   test('network list SQL uses schema-compatible manufacturer projection', () => {

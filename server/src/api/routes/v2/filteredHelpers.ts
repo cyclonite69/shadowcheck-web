@@ -248,10 +248,25 @@ export const buildOrderBy = (sort: string | undefined, order: string | undefined
     ELSE NULL
   END`;
 
-  const lowerText = (column: string) => `LOWER(COALESCE(${column}, ''))`;
+  const lowerText = (column: string) => `NULLIF(LOWER(BTRIM(COALESCE((${column})::text, ''))), '')`;
   const booleanPresence = (column: string) => `CASE
     WHEN ${column} IS TRUE THEN 1
     WHEN ${column} IS FALSE THEN 0
+    ELSE NULL
+  END`;
+  const displayedWifiFrequency = `CASE
+    WHEN UPPER(COALESCE(ne.type, '')) = 'W'
+      AND ne.frequency IS NOT NULL
+      AND ne.frequency <> 0
+    THEN ne.frequency
+    ELSE NULL
+  END`;
+  const displayedWifiChannel = `CASE
+    WHEN UPPER(COALESCE(ne.type, '')) <> 'W' OR ne.frequency IS NULL OR ne.frequency = 0 THEN NULL
+    WHEN ne.frequency BETWEEN 2412 AND 2484 THEN
+      CASE WHEN ne.frequency = 2484 THEN 14 ELSE ROUND((ne.frequency - 2407) / 5.0) END
+    WHEN ne.frequency BETWEEN 5170 AND 5825 THEN ROUND((ne.frequency - 5000) / 5.0)
+    WHEN ne.frequency BETWEEN 5935 AND 7115 THEN ROUND((ne.frequency - 5950) / 5.0) + 1
     ELSE NULL
   END`;
 
@@ -281,15 +296,10 @@ export const buildOrderBy = (sort: string | undefined, order: string | undefined
     accuracy_meters: 'ne.accuracy_meters',
     distance_from_home_km: 'ne.distance_from_home_km',
     stationary_confidence: 'ne.stationary_confidence',
-    frequency: 'ne.frequency',
-    channel: `CASE
-      WHEN ne.frequency BETWEEN 2412 AND 2484 THEN
-        CASE WHEN ne.frequency = 2484 THEN 14 ELSE FLOOR((ne.frequency - 2412) / 5) + 1 END
-      WHEN ne.frequency BETWEEN 5000 AND 5900 THEN FLOOR((ne.frequency - 5000) / 5)
-      WHEN ne.frequency BETWEEN 5925 AND 7125 THEN FLOOR((ne.frequency - 5925) / 5)
-      ELSE NULL
-    END`,
+    frequency: displayedWifiFrequency,
+    channel: displayedWifiChannel,
     manufacturer: lowerText('ne.manufacturer'),
+    device_class: lowerText('COALESCE(sd.device_type, odg.surveillance_type)'),
     geocoded_address: lowerText('ne.geocoded_address'),
     geocoded_city: lowerText('ne.geocoded_city'),
     geocoded_state: lowerText('ne.geocoded_state'),
@@ -333,11 +343,7 @@ export const buildOrderBy = (sort: string | undefined, order: string | undefined
   });
 
   const resolvedClauses = clauses.length > 0 ? clauses : [`${map.last_seen} DESC NULLS LAST`];
-  const hasBssidTiebreaker = resolvedClauses.some((clause) => clause.includes('ne.bssid'));
-
-  if (!hasBssidTiebreaker) {
-    resolvedClauses.push('ne.bssid ASC');
-  }
+  resolvedClauses.push('ne.bssid ASC');
 
   return resolvedClauses.join(', ');
 };

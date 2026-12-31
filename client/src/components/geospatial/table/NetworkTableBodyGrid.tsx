@@ -8,7 +8,10 @@ import {
 } from './networkTableGridConfig';
 import { NetworkTableRow } from './NetworkTableRow';
 import { mixBssidColors } from '../../../utils/wigle/colors';
-import { buildPatternGroupsFromCanonicalMap } from '../utils/siblingGroupGraph';
+import {
+  buildPatternGroupsFromCanonicalMap,
+  collapseSiblingNetworksPreservingOrder,
+} from '../utils/siblingGroupGraph';
 import { componentSizesFromGroupMap, logSiblingTopology } from '../utils/siblingTopologyDebug';
 
 // ---------------------------------------------------------------------------
@@ -142,112 +145,20 @@ export const NetworkTableBodyGrid = ({
     return groups;
   }, [siblingGroupMap]);
 
-  // Cache previous sortedDisplayNetworks to detect pagination vs filter/sort
-  const prevSortedRef = React.useRef<NetworkRow[]>([]);
+  // Keep the active sort order. Sibling membership is a collapse/color concern only.
+  const sortedDisplayNetworks = filteredNetworks;
 
-  // Re-order filteredNetworks so siblings are consecutive (lowest octet = parent, first)
-  // CRITICAL: Only append new items when pagination happens to preserve scroll position
-  const sortedDisplayNetworks = React.useMemo(() => {
-    const { groupMap, groupMembers } = patternGroups;
-    if (groupMap.size === 0) {
-      prevSortedRef.current = filteredNetworks;
-      return filteredNetworks;
-    }
-
-    const netByBssid = new Map<string, NetworkRow>();
-    for (const net of filteredNetworks) {
-      if (net.bssid) {
-        netByBssid.set(net.bssid.toUpperCase(), net);
+  const firstVisibleMemberByGroup = React.useMemo(() => {
+    const parents = new Map<string, string>();
+    for (const net of sortedDisplayNetworks) {
+      const bssid = (net.bssid ?? '').toUpperCase();
+      const groupId = patternGroups.groupMap.get(bssid);
+      if (groupId && !parents.has(groupId)) {
+        parents.set(groupId, bssid);
       }
     }
-
-    // Check if this is pagination (only new items added at end) vs filter change (array replaced)
-    const isPagination =
-      prevSortedRef.current.length > 0 &&
-      prevSortedRef.current.length < filteredNetworks.length &&
-      prevSortedRef.current.every((item, idx) => item.bssid === filteredNetworks[idx]?.bssid);
-
-    let result: NetworkRow[];
-
-    if (isPagination) {
-      // Pagination: keep existing sorted items, only process new items
-      result = [...prevSortedRef.current];
-      const placed = new Set<string>();
-
-      // Mark all existing items as placed
-      for (const item of result) {
-        if (item.bssid) {
-          placed.add(item.bssid.toUpperCase());
-        }
-      }
-
-      // Only add new items starting from where we left off
-      for (let i = prevSortedRef.current.length; i < filteredNetworks.length; i++) {
-        const net = filteredNetworks[i];
-        if (!net.bssid) {
-          continue;
-        }
-        const bssid = net.bssid.toUpperCase();
-        if (placed.has(bssid)) {
-          continue;
-        }
-
-        const groupId = groupMap.get(bssid);
-        if (groupId) {
-          for (const memberBssid of groupMembers.get(groupId) ?? []) {
-            if (placed.has(memberBssid)) {
-              continue;
-            }
-            const member = netByBssid.get(memberBssid);
-            if (member) {
-              result.push(member);
-              placed.add(memberBssid);
-            }
-          }
-        } else {
-          result.push(net);
-          placed.add(bssid);
-        }
-      }
-    } else {
-      // Filter/sort change: rebuild entire sorted list
-      const placed = new Set<string>();
-      result = [];
-
-      for (const net of filteredNetworks) {
-        const bssid = (net.bssid ?? '').toUpperCase();
-        if (placed.has(bssid)) {
-          continue;
-        }
-        const groupId = groupMap.get(bssid);
-        if (groupId) {
-          for (const memberBssid of groupMembers.get(groupId) ?? []) {
-            if (placed.has(memberBssid)) {
-              continue;
-            }
-            const member = netByBssid.get(memberBssid);
-            if (member) {
-              result.push(member);
-              placed.add(memberBssid);
-            }
-          }
-        } else {
-          result.push(net);
-          placed.add(bssid);
-        }
-      }
-    }
-
-    prevSortedRef.current = result;
-    return result;
-  }, [filteredNetworks, patternGroups]);
-
-  // Set of visible BSSIDs present in sortedDisplayNetworks before collapse is applied
-  const visibleBssids = React.useMemo(() => {
-    return new Set(
-      sortedDisplayNetworks.map((net) => (net.bssid ?? '').toUpperCase()).filter(Boolean)
-    );
-  }, [sortedDisplayNetworks]);
+    return parents;
+  }, [sortedDisplayNetworks, patternGroups]);
 
   const handleSelectExclusive = React.useCallback(
     (bssid: string) => {
@@ -256,7 +167,7 @@ export const NetworkTableBodyGrid = ({
         const groupId = patternGroups.groupMap.get(bssidUpper);
         if (groupId) {
           const members = patternGroups.groupMembers.get(groupId) ?? [];
-          if (members[0] === bssidUpper && members.length > 1) {
+          if (firstVisibleMemberByGroup.get(groupId) === bssidUpper && members.length > 1) {
             const actualBssids: string[] = [];
             for (const m of members) {
               const net = filteredNetworks.find((n) => n.bssid?.toUpperCase() === m);
@@ -273,31 +184,18 @@ export const NetworkTableBodyGrid = ({
       }
       onSelectExclusive(bssid);
     },
-    [patternGroups, onSelectGroup, onSelectExclusive, filteredNetworks]
+    [patternGroups, firstVisibleMemberByGroup, onSelectGroup, onSelectExclusive, filteredNetworks]
   );
 
-  // Filter out collapsed sibling rows (keep parent).
+  // Filter out collapsed sibling rows, keeping the first member in the current sort order.
   const displayNetworks = React.useMemo(() => {
-    if (patternGroups.groupMap.size === 0) {
-      return sortedDisplayNetworks;
-    }
-    return sortedDisplayNetworks.filter((net) => {
-      const bssid = (net.bssid ?? '').toUpperCase();
-      const groupId = patternGroups.groupMap.get(bssid);
-      if (!groupId) {
-        return true;
-      }
-      const isCollapsed = collapseAllActive
-        ? !collapsedGroups.has(groupId)
-        : collapsedGroups.has(groupId);
-      if (!isCollapsed) {
-        return true;
-      }
-      const members = patternGroups.groupMembers.get(groupId) ?? [];
-      const firstVisibleMember = members.find((m) => visibleBssids.has(m));
-      return bssid === firstVisibleMember;
-    });
-  }, [sortedDisplayNetworks, patternGroups, collapseAllActive, collapsedGroups, visibleBssids]);
+    return collapseSiblingNetworksPreservingOrder(
+      sortedDisplayNetworks,
+      patternGroups.groupMap,
+      (groupId) =>
+        collapseAllActive ? !collapsedGroups.has(groupId) : collapsedGroups.has(groupId)
+    );
+  }, [sortedDisplayNetworks, patternGroups, collapseAllActive, collapsedGroups]);
 
   const prevRenderLogKey = React.useRef('');
   React.useEffect(() => {
@@ -479,7 +377,9 @@ export const NetworkTableBodyGrid = ({
           const patternMembers = patternGroupId
             ? (patternGroups.groupMembers.get(patternGroupId) ?? [])
             : [];
-          const firstVisibleMember = patternMembers.find((m) => visibleBssids.has(m));
+          const firstVisibleMember = patternGroupId
+            ? firstVisibleMemberByGroup.get(patternGroupId)
+            : undefined;
           const isPatternParent = patternGroupId !== null && firstVisibleMember === bssidUpper;
           const isPatternSibling = patternGroupId !== null && !isPatternParent;
           const patternSiblingCount = patternGroupId !== null ? patternMembers.length - 1 : 0;

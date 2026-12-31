@@ -55,6 +55,16 @@ describe('buildNetworkNoFilterListQuery — orderBy alias rewriting', () => {
     const { sql } = buildNetworkNoFilterListQuery(ctx, { orderBy: 'ne.threat_score DESC' });
     expect(sql).toContain('ne.threat_score DESC');
   });
+
+  test('selects stationary confidence so the sorted value matches the displayed value', () => {
+    const ctx = makeCtx();
+    const { sql } = buildNetworkNoFilterListQuery(ctx, {
+      orderBy: 'ne.stationary_confidence DESC NULLS LAST, ne.bssid ASC',
+    });
+    expect(sql).toContain('ne.stationary_confidence AS stationary_confidence');
+    expect(sql).not.toContain('NULL::numeric AS stationary_confidence');
+    expect(sql).toContain('ORDER BY ne.stationary_confidence DESC NULLS LAST, ne.bssid ASC');
+  });
 });
 
 describe('buildNetworkNoFilterListQuery — includeIgnored branch', () => {

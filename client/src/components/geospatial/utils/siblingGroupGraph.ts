@@ -1,4 +1,4 @@
-import type { NetworkRow } from '../../../types/network';
+import type { NetworkRow, SortState } from '../../../types/network';
 
 export function normalizeBssid(value: unknown): string {
   return String(value || '')
@@ -188,11 +188,222 @@ export interface ExpandSiblingSearchResult {
  * When a quick-search is active, include every member of a sibling group if any member
  * matched the API filter (present in `searchResultNetworks`).
  */
+const DEFAULT_EXPLORER_SORT: SortState[] = [{ column: 'lastSeen', direction: 'desc' }];
+
+const THREAT_LEVEL_RANK: Record<string, number> = {
+  CRITICAL: 5,
+  HIGH: 4,
+  MEDIUM: 3,
+  MED: 3,
+  LOW: 2,
+  NONE: 1,
+};
+
+function securityFamilyRank(security: string | null | undefined): number | null {
+  const value = String(security || '').toUpperCase();
+  if (['WPA3-E', 'WPA3-P', 'WPA3', 'OWE'].includes(value)) {
+    return 6;
+  }
+  if (['WPA2-E', 'WPA2-P', 'WPA2'].includes(value)) {
+    return 5;
+  }
+  if (value === 'WPA') {
+    return 4;
+  }
+  if (value === 'WEP') {
+    return 3;
+  }
+  if (value === 'WPS') {
+    return 2;
+  }
+  if (value === 'OPEN') {
+    return 1;
+  }
+  return null;
+}
+
+function displayedFrequency(row: NetworkRow): number | null {
+  if (row.type === 'W' && typeof row.frequency === 'number' && row.frequency !== 0) {
+    return row.frequency;
+  }
+  return null;
+}
+
+function displayedChannel(row: NetworkRow): number | null {
+  if (row.type === 'W' && typeof row.channel === 'number' && row.channel !== 0) {
+    return row.channel;
+  }
+  return null;
+}
+
+function timestampValue(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+  const parsed = Date.parse(String(value));
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function textValue(value: unknown): string | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  const text = String(value).trim().toLowerCase();
+  return text.length > 0 ? text : null;
+}
+
+function numberValue(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function booleanValue(value: unknown): number | null {
+  if (value === true) {
+    return 1;
+  }
+  if (value === false) {
+    return 0;
+  }
+  return null;
+}
+
+function explorerSortValue(row: NetworkRow, column: keyof NetworkRow): string | number | null {
+  switch (column) {
+    case 'threat': {
+      const level = String(row.threat?.level || row.threat_level || 'NONE').toUpperCase();
+      return THREAT_LEVEL_RANK[level] ?? 0;
+    }
+    case 'security':
+      return securityFamilyRank(row.security);
+    case 'frequency':
+      return displayedFrequency(row);
+    case 'channel':
+      return displayedChannel(row);
+    case 'firstSeen':
+      return timestampValue(row.firstSeen ?? row.first_seen);
+    case 'lastSeen':
+      return timestampValue(row.lastSeen ?? row.last_seen);
+    case 'wigle_v3_last_import_at':
+      return timestampValue(row.wigle_v3_last_import_at);
+    case 'sibling_bssids':
+      return textValue(
+        Array.isArray(row.sibling_bssids) ? row.sibling_bssids.join(',') : row.sibling_bssids
+      );
+    case 'is_ignored':
+    case 'is_sentinel':
+    case 'has_siblings':
+    case 'has_strong_sibling':
+      return booleanValue(row[column]);
+    case 'ssid':
+    case 'bssid':
+    case 'type':
+    case 'manufacturer':
+    case 'device_class':
+    case 'geocoded_address':
+    case 'geocoded_city':
+    case 'geocoded_state':
+    case 'geocoded_postal_code':
+    case 'geocoded_country':
+    case 'geocoded_poi_name':
+    case 'geocoded_poi_category':
+    case 'geocoded_feature_type':
+    case 'geocoded_provider':
+    case 'threat_tag':
+    case 'all_tags':
+      return textValue(row[column]);
+    default:
+      return numberValue(row[column]);
+  }
+}
+
+function compareExplorerValues(
+  left: string | number | null,
+  right: string | number | null,
+  direction: 'asc' | 'desc'
+): number {
+  const leftBlank = left === null || left === '';
+  const rightBlank = right === null || right === '';
+  if (leftBlank && rightBlank) {
+    return 0;
+  }
+  if (leftBlank) {
+    return 1;
+  }
+  if (rightBlank) {
+    return -1;
+  }
+  const cmp =
+    typeof left === 'number' && typeof right === 'number'
+      ? left === right
+        ? 0
+        : left < right
+          ? -1
+          : 1
+      : String(left).localeCompare(String(right));
+  return direction === 'desc' ? -cmp : cmp;
+}
+
+/**
+ * Order explorer rows by the active sort, with blanks last and BSSID as the tiebreaker.
+ * Used after sibling hydration so supplemented rows are not left at the end of the page.
+ */
+export function sortExplorerNetworks(
+  networks: NetworkRow[],
+  sort: SortState[] = DEFAULT_EXPLORER_SORT
+): NetworkRow[] {
+  const sortKeys = sort.length > 0 ? sort : DEFAULT_EXPLORER_SORT;
+  return [...networks].sort((left, right) => {
+    for (const entry of sortKeys) {
+      const cmp = compareExplorerValues(
+        explorerSortValue(left, entry.column),
+        explorerSortValue(right, entry.column),
+        entry.direction
+      );
+      if (cmp !== 0) {
+        return cmp;
+      }
+    }
+    return normalizeBssid(left.bssid).localeCompare(normalizeBssid(right.bssid));
+  });
+}
+
+/**
+ * Collapse sibling groups without changing the incoming row order.
+ * The kept parent is the first member of the group in that order.
+ */
+export function collapseSiblingNetworksPreservingOrder(
+  networks: NetworkRow[],
+  groupMap: Map<string, string>,
+  isCollapsed: (groupId: string) => boolean
+): NetworkRow[] {
+  if (groupMap.size === 0) {
+    return networks;
+  }
+
+  const parentByGroup = new Map<string, string>();
+  for (const net of networks) {
+    const bssid = normalizeBssid(net.bssid);
+    const groupId = bssid ? groupMap.get(bssid) : undefined;
+    if (groupId && !parentByGroup.has(groupId)) {
+      parentByGroup.set(groupId, bssid);
+    }
+  }
+
+  return networks.filter((net) => {
+    const bssid = normalizeBssid(net.bssid);
+    const groupId = bssid ? groupMap.get(bssid) : undefined;
+    if (!groupId || !isCollapsed(groupId)) {
+      return true;
+    }
+    return parentByGroup.get(groupId) === bssid;
+  });
+}
+
 export function expandNetworksForSiblingSearch(
   searchResultNetworks: NetworkRow[],
   missingSiblingNetworks: NetworkRow[],
   visibleSiblingGroupMap: Map<string, string>,
-  quickSearch: string
+  quickSearch: string,
+  sort: SortState[] = DEFAULT_EXPLORER_SORT
 ): ExpandSiblingSearchResult {
   const searchHits = new Set(
     searchResultNetworks.map((n) => normalizeBssid(n.bssid)).filter(Boolean)
@@ -248,68 +459,41 @@ export function expandNetworksForSiblingSearch(
     }
   }
 
-  let networks: NetworkRow[];
+  const merged: NetworkRow[] = [];
+  const seen = new Set<string>();
+  const pushIfIncluded = (net: NetworkRow): boolean => {
+    const bssid = normalizeBssid(net.bssid);
+    if (!bssid || seen.has(bssid)) {
+      return false;
+    }
+    if (hasSearch && !includeBssids.has(bssid)) {
+      return false;
+    }
+    seen.add(bssid);
+    merged.push(net);
+    return true;
+  };
 
-  if (!hasSearch) {
-    let allNetworks = searchResultNetworks;
-    if (missingSiblingNetworks.length > 0) {
-      const loaded = new Set(searchResultNetworks.map((n) => normalizeBssid(n.bssid)));
-      const extras = missingSiblingNetworks.filter(
-        (n) => n.bssid && !loaded.has(normalizeBssid(n.bssid))
-      );
-      if (extras.length > 0) {
-        allNetworks = [...searchResultNetworks, ...extras];
-      }
-    }
-    networks = regroupSiblingNetworks(allNetworks, visibleSiblingGroupMap);
-  } else {
-    const expanded: NetworkRow[] = [];
-    for (const bssid of includeBssids) {
-      const row = byBssid.get(bssid);
-      if (row) {
-        expanded.push(row);
-      }
-    }
-    networks =
-      visibleSiblingGroupMap.size === 0
-        ? expanded
-        : regroupSiblingNetworks(expanded, visibleSiblingGroupMap);
+  for (const net of searchResultNetworks) {
+    pushIfIncluded(net);
+  }
+  let addedSupplementalRows = false;
+  for (const net of missingSiblingNetworks) {
+    addedSupplementalRows = pushIfIncluded(net) || addedSupplementalRows;
   }
 
-  return { networks, unresolvedBssids };
+  return {
+    networks: addedSupplementalRows ? sortExplorerNetworks(merged, sort) : merged,
+    unresolvedBssids,
+  };
 }
 
 export function regroupSiblingNetworks(
   networks: NetworkRow[],
   visibleSiblingGroupMap: Map<string, string>
 ): NetworkRow[] {
-  if (visibleSiblingGroupMap.size === 0) {
-    return networks;
-  }
-
-  const grouped: NetworkRow[] = [];
-  const emitted = new Set<string>();
-
-  for (const net of networks) {
-    const bssid = normalizeBssid(net.bssid);
-    const gid = bssid ? visibleSiblingGroupMap.get(bssid) : undefined;
-    if (!gid) {
-      grouped.push(net);
-      continue;
-    }
-    if (emitted.has(gid)) {
-      continue;
-    }
-    emitted.add(gid);
-    networks
-      .filter((n) => {
-        const nb = normalizeBssid(n.bssid);
-        return nb && visibleSiblingGroupMap.get(nb) === gid;
-      })
-      .forEach((n) => grouped.push(n));
-  }
-
-  return grouped;
+  void visibleSiblingGroupMap;
+  return networks;
 }
 
 export interface ParsedSearch {
