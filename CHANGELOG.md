@@ -521,6 +521,7 @@
 - **health:** simplify pgadmin tls probe ([27a1887](https://github.com/cyclonite69/shadowcheck-web/commit/27a18872f7e55d3615c899e300d8ab68ebd66f6a))
 - **health:** use v8 heap_size_limit and rss threshold for memory check ([59be9da](https://github.com/cyclonite69/shadowcheck-web/commit/59be9da6aef72e1356fb620f56be04a5269600d9))
 - hide observations count on analytics dashboard card ([cf8ab79](https://github.com/cyclonite69/shadowcheck-web/commit/cf8ab799c9fa5a2024010cee33750be0554f4603))
+- **hooks:** rewrite LOC metrics only when counts change ([68f0794](https://github.com/cyclonite69/shadowcheck-web/commit/68f0794df6dcfd2934d6430788610265a1cdc937))
 - **husky:** amend HEAD on pre-push so changelog and metrics ship with push ([3fc71d9](https://github.com/cyclonite69/shadowcheck-web/commit/3fc71d9619c5da99b3baf457cb7cb4c41f6f4dd7))
 - **husky:** sync changelog and metrics in post-commit instead of pre-push ([5697d42](https://github.com/cyclonite69/shadowcheck-web/commit/5697d42da3cfdc2e7f0ed655691c6efb7493a4c8))
 - implement missing manufacturer filter and optimize performance with indexed joins ([92901da](https://github.com/cyclonite69/shadowcheck-web/commit/92901da8ddfc590ab8e3eaf29a5eb5a16a1bdd47))

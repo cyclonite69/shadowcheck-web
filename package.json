@@ -52,7 +52,7 @@
     "policy:secret-disk": "bash scripts/security/check-no-secret-disk-writes.sh",
     "policy:secret-scan": "bash scripts/security/scan-secrets.sh --repo",
     "changelog": "conventional-changelog -p angular -i CHANGELOG.md -s -r 0",
-    "metrics": "echo '# LOC Metrics\\n_Generated: '$(date)' | SHA: '$(git rev-parse --short HEAD)'_\\n' > docs/metrics/lines-of-code.md && cloc . --exclude-dir=node_modules,dist,.git,.claude,coverage --include-lang=TypeScript,JavaScript,SQL,CSS --md >> docs/metrics/lines-of-code.md"
+    "metrics": "node scripts/generate-loc-metrics.js"
   },
   "keywords": [
     "sigint",
