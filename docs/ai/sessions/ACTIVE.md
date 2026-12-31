@@ -94,9 +94,9 @@ ordinary DB, backend, or architecture investigations.
 
 - All work is running against local Docker Compose stack
 - PostgreSQL: shadowcheck_postgres_local (Docker container)
-- Redis: shadowcheck_web_redis (Docker container)
-- API: shadowcheck_web_api (port 3001) + api_dev (nodemon)
-- Frontend: shadowcheck_web_frontend (port 5173)
+- Redis: shadowcheck_web_redis_dev (`sclocal` overlay; base compose name is shadowcheck_web_redis)
+- API: shadowcheck_web_api_dev (port 3001, nodemon; base compose name is shadowcheck_web_api)
+- Frontend: shadowcheck_web_frontend (port 8080). Port 5173 is the separate Vite `npm run dev:frontend` server.
 - AWS Secrets Manager: UNAVAILABLE — expected, not a bug
   (SecretsManager unavailable warnings in logs are normal)
 - EC2/SSM: NOT IN USE — do not attempt SSM connections
@@ -116,7 +116,7 @@ ordinary DB, backend, or architecture investigations.
 
 ## Current Status
 
-KNOWN NOTE: recordRequest performs a DB write on every retry attempt; slow DB writes can add latency to request handling and may affect retries. Investigate decoupling ledger writes or making them asynchronous to avoid request-path latency.
+KNOWN NOTE: `recordRequest` inserts a ledger row on every WiGLE retry. `server/src/services/wigleClient.ts` treats that over-counting as intentional quota policy and says not to change the logic. Request-path insert latency remains an observation. Do not change retry counting or make ledger writes asynchronous without a separate behavior-change approval.
 
 ## ✅ RESOLVED — Playwright TypeScript Errors (2026-07-09)
 
@@ -128,7 +128,11 @@ KNOWN NOTE: recordRequest performs a DB write on every retry attempt; slow DB wr
 
 ## Current Active Work
 
-_Dependency merge policy formalized in `docs/workflow/dependency-merge-policy.md` (2026-07-09). Next session: Geospatial Explorer column sorting E2E tests (Step 1 investigation required before writing tests)._
+_Dependency merge policy formalized in `docs/workflow/dependency-merge-policy.md` (2026-07-09)._
+
+Geospatial sorting already has unit coverage in `tests/unit/explorerSorting.test.ts` and `tests/unit/services/networking/sorting.test.ts`, plus API E2E coverage in `tests/e2e/sorting.spec.ts`. Remaining gap: no `useNetworkSort` behavioral unit test and no UI header-click E2E. Do not apply `tests/fixtures/seed_sorting_test_data_v2.sql` without the DB write protocol.
+
+Issue #417 remains open: CI has a `typecheck` job, and required-check enforcement waits until GitHub billing is restored and Actions can start.
 
 ---
 
@@ -418,21 +422,6 @@ Minimatch #184 and deepmerge #177 remain unresolved and are tracked in `docs/ai/
 
 ---
 
-## Deferred TODO — 2026-09-10
+## ✅ RESOLVED — ESLint coverage for `tests/` (2026-12-30)
 
-**ESLint has no configuration covering `tests/`.**
-
-Surfaced during the sibling refresh / poll-cap work this session. When eslint is run against
-`tests/unit/*.test.ts`, the output is `ignored because no matching configuration was supplied`
-— not the client-file ignore pattern, a separate gap: no ESLint config targets the `tests/`
-directory at all. Consequence: unused vars, `any` leaks, and whatever the project's standard
-rules normally catch go unenforced in all test files.
-
-Not blocking — `tsc --noEmit` still covers type correctness. But the gap is real and should
-be closed in a dedicated maintenance lane pass:
-
-1. Extend `.eslintrc.json` (or add an `tests/.eslintrc.json` override) to cover `tests/**/*.ts`.
-2. Run `npm run lint` against the full test suite and fix any violations found.
-3. Confirm the `no matching configuration` warning is gone from eslint output on test files.
-
-Do not let this disappear — it was explicitly flagged to track.
+The 2026-09-10 gap is closed. `eslint.config.js` covers `**/*.{ts,tsx}`, including files under `tests/`. `npx eslint tests/unit/health.test.ts tests/unit/explorerSorting.test.ts --max-warnings=0` exits 0.

@@ -1,4 +1,4 @@
-# 1.0.0 (2026-12-30)
+# 1.0.0 (2026-12-31)
 
 ### Bug Fixes
 
@@ -839,7 +839,7 @@
 - **siblings:** tighten ssid_anchor to 4-octet match ([1a94207](https://github.com/cyclonite69/shadowcheck-web/commit/1a94207ddc2fbe89dc23f7df92196bfd326a089a))
 - **siblings:** tune Cradlepoint fleet sibling parity ([249b108](https://github.com/cyclonite69/shadowcheck-web/commit/249b108a9ecb73a6f6d2c7476dd80b1edf1a333f))
 - **siblings:** use manual links for explorer ([87cd493](https://github.com/cyclonite69/shadowcheck-web/commit/87cd4935d5410578505fb53509a1ec5cb475fb52))
-- skip local Secrets Manager boots and add CI type-check ([4a68068](https://github.com/cyclonite69/shadowcheck-web/commit/4a6806886602b3c3c82e49022e61a34c03fae561))
+- skip local Secrets Manager boots and add CI type-check ([cfaadac](https://github.com/cyclonite69/shadowcheck-web/commit/cfaadac41d13a36f54ef83dc74f4eac6923d54f3))
 - skip octet_delta_max rename if run_max_octet_delta already exists ([aee16e2](https://github.com/cyclonite69/shadowcheck-web/commit/aee16e21394993e495f87b78e9a253a681bd2baa))
 - skip postgres restart when SSL cert paths unchanged ([2c6cef7](https://github.com/cyclonite69/shadowcheck-web/commit/2c6cef77de3a80751b4be11f4f53446cf1822240))
 - **sort:** revert security sort replacements — buildOrderBy already handles it ([9f1737e](https://github.com/cyclonite69/shadowcheck-web/commit/9f1737e92b9495940bcb366680b8af7eab0c6e8c))
