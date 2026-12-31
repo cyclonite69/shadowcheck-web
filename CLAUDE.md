@@ -391,8 +391,7 @@ Never merge `development-dependencies-*` or `multi-*` Dependabot branches after 
 
 ### LOC Metrics
 
-`docs/metrics/lines-of-code.md` — auto-updated on every push via husky pre-push hook.
-Run `npm run metrics` manually anytime to refresh.
+`docs/metrics/lines-of-code.md` is generated after each commit by `.husky/post-commit` via `scripts/hooks/sync-generated-docs.sh` and `npm run metrics` (`scripts/generate-loc-metrics.js`). The file is rewritten only when language counts change. `.husky/pre-push` does not regenerate it. Run `npm run metrics` manually anytime to refresh; `npm run metrics -- --force` rewrites even when counts are unchanged.
 
 ### Every new endpoint requires:
 
