@@ -136,7 +136,7 @@ KNOWN NOTE: `recordRequest` inserts a ledger row on every WiGLE retry. `server/s
 
 _Dependency merge policy formalized in `docs/workflow/dependency-merge-policy.md` (2026-07-09)._
 
-Geospatial sorting already has unit coverage in `tests/unit/explorerSorting.test.ts`, `tests/unit/services/networking/sorting.test.ts`, and `tests/unit/geospatial/useNetworkSort.test.ts`, plus API E2E coverage in `tests/e2e/sorting.spec.ts`. Remaining gap: no UI header-click E2E. Do not apply `tests/fixtures/seed_sorting_test_data_v2.sql` without the DB write protocol.
+Geospatial sorting already has unit coverage in `tests/unit/explorerSorting.test.ts`, `tests/unit/services/networking/sorting.test.ts`, and `tests/unit/geospatial/useNetworkSort.test.ts`, plus API E2E coverage in `tests/e2e/sorting.spec.ts` and UI header-click coverage in `tests/e2e/sorting.ui.spec.ts`. The UI spec asserts header click, request `sort`/`order`, and the ↑/↓ indicator. It does not assert exact BSSID row order. Do not apply `tests/fixtures/seed_sorting_test_data_v2.sql` without the DB write protocol.
 
 Issue #417 remains open: CI has a `typecheck` job, and required-check enforcement waits until GitHub billing is restored and Actions can start.
 
